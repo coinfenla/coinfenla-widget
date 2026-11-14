@@ -1,0 +1,8 @@
+# LF everywhere, so a build on Windows matches the one CI makes on Linux.
+* text=auto eol=lf
+
+# The built file is served by jsDelivr and pinned with SRI: git must never touch its bytes.
+dist/** -text
+
+# A copy of v1.0.0's build, the browser tests' baseline for heights: byte for byte as released.
+test/fixtures/coinfenla-widget-1.0.0.js -text

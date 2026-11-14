@@ -1,0 +1,17 @@
+{
+  "currency": "USD",
+  "coins": [
+    {
+      "slug": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC",
+      "rank": 1,
+      "change24h": -0.009326364692217,
+      "trading": "listed",
+      "stoppedAt": null
+    }
+  ],
+  "missing": [],
+  "rate": null,
+  "now": "2026-10-06T10:55:31Z"
+}

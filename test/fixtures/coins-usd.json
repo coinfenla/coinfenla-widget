@@ -1,0 +1,73 @@
+{
+  "currency": "USD",
+  "now": "2026-10-06T10:55:31Z",
+  "coins": [
+    {
+      "slug": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC",
+      "logo": "https://cdn.coinfenla.com/coin-logos/small/bitcoin.png?v=1791187200",
+      "rank": 1,
+      "price": 86091.97,
+      "change24h": -0.009326364692217,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-10-06T10:55:01Z",
+      "url": "https://www.coinfenla.com/price/bitcoin"
+    },
+    {
+      "slug": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH",
+      "logo": null,
+      "rank": 2,
+      "price": 2714.91,
+      "change24h": -0.013626587313291652,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-10-06T10:55:01Z",
+      "url": "https://www.coinfenla.com/price/ethereum"
+    },
+    {
+      "slug": "tether",
+      "name": "Tether",
+      "symbol": "USDT",
+      "logo": null,
+      "rank": null,
+      "price": 1.0001,
+      "change24h": 0.009999999999998899,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-10-06T10:55:01Z",
+      "url": "https://www.coinfenla.com/price/tether"
+    },
+    {
+      "slug": "quietcoin",
+      "name": "Quietcoin",
+      "symbol": "QUIET",
+      "logo": null,
+      "rank": null,
+      "price": 0.0123,
+      "change24h": -0.06772445820433864,
+      "trading": "low",
+      "stoppedAt": null,
+      "updatedAt": "2026-10-06T10:55:01Z",
+      "url": "https://www.coinfenla.com/price/quietcoin"
+    },
+    {
+      "slug": "haltcoin",
+      "name": "Haltcoin",
+      "symbol": "HALT",
+      "logo": null,
+      "rank": null,
+      "price": 0.456,
+      "change24h": null,
+      "trading": "stopped",
+      "stoppedAt": "2026-10-01T14:20:00Z",
+      "updatedAt": "2026-10-06T10:55:01Z",
+      "url": "https://www.coinfenla.com/price/haltcoin"
+    }
+  ],
+  "missing": [],
+  "rate": null
+}
