@@ -189,7 +189,7 @@ No `style-src` change and no `'unsafe-inline'` are needed: the styles come as a 
 
 ## Data terms
 
-- The prices are for display, not for trading. Their use falls under the widgets section of the [CoinFenla Terms](https://www.coinfenla.com/terms): any website, commercial ones included, may show them with the "Data from CoinFenla" link visible beside them (older copies reading "Powered by CoinFenla" are fine too). Don't hide or remove the link, collect the data in bulk, resell it, or use it for trading.
+- The prices are for display, not for trading. Their use falls under the widgets section of the [CoinFenla Terms](https://www.coinfenla.com/terms): any website, commercial ones included, may show them with the widget's credit link visible beside them, "Data from CoinFenla" or "Powered by CoinFenla" (both are fine; [the brand guide](https://www.coinfenla.com/brand) shows them). Don't hide or remove the link, collect the data in bulk, resell it, or use it for trading.
 - There is no uptime promise. CoinFenla may change or withdraw the widgets, or block a site.
 - The price is the one CoinFenla shows: the last trade on the coin's busiest up-to-date dollar market among the exchanges CoinFenla reads. The choice of market and the 24h change are CoinFenla's own. The data comes from third parties, and parts of it may be removed at a rights holder's request.
 
