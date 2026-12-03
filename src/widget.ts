@@ -131,8 +131,8 @@ export abstract class Widget extends HTMLElement {
     // The notes first, as they are seen and read; the link after them, on the right.
     this.#info = add(foot, 'span');
     this.#link = add(foot, 'a', 'cfh-link');
-    // A quiet credit, "Powered by ▣ CoinFenla": the words in the muted colour, the name in the ink colour.
-    add(this.#link, 'span', 'cfh-by').textContent = 'Powered by ';
+    // A quiet credit, "Data from ▣ CoinFenla": the words in the muted colour, the name in the ink colour.
+    add(this.#link, 'span', 'cfh-by').textContent = 'Data from ';
     // CoinFenla's mark, drawn here (no image request): the navy tile, the white C and F, the gold bar.
     const mark = svg(this.#link, 'svg', { class: 'cfh-mark', viewBox: '0 0 512 512', 'aria-hidden': 'true' });
     add(this.#link, 'span', 'cfh-brand').textContent = 'CoinFenla';

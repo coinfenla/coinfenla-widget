@@ -62,7 +62,7 @@ describe('states', () => {
     expect(part(element, '.cfh-status').getAttribute('role')).toBe('status');
     expect(shown(part(element, '.cfh-main'))).toBe(false);
     expect(link(element).href).toBe('https://www.coinfenla.com/price/bitcoin');
-    expect(link(element).textContent).toBe('Powered by CoinFenla');
+    expect(link(element).textContent).toBe('Data from CoinFenla');
     expect(link(element).target).toBe('_blank');
     expect(link(element).rel).toBe('noopener');
   });

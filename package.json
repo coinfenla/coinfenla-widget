@@ -1,6 +1,6 @@
 {
   "name": "@coinfenla/widgets",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Small, dependency-free web components that show coin prices from CoinFenla on any website: a price card, a list, a ticker and a converter.",
   "license": "MIT",

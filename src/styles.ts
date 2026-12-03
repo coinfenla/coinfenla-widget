@@ -439,7 +439,7 @@ const rules = /* css */ `
 }
 
 /* The footer: a quiet credit inside the card. A hairline above, the note on the left (how old the prices are),
-   "Powered by ▣ CoinFenla" on the right, the name underlined only on hover and focus. */
+   "Data from ▣ CoinFenla" on the right, the name underlined only on hover and focus. */
 .cfh-foot {
   display: flex;
   flex-wrap: wrap;

@@ -540,8 +540,8 @@ test("each coin opens its page in a new tab from anywhere on its row, also from 
     await page.keyboard.press('Tab');
     stops.push(await focused(page));
   }
-  expect(stops.slice(0, 3)).toEqual(['Bitcoin BTC', 'Ethereum ETH', 'Powered by CoinFenla']);
-  expect(stops.slice(4)).toEqual(['Bitcoin BTC', 'Powered by CoinFenla']);
+  expect(stops.slice(0, 3)).toEqual(['Bitcoin BTC', 'Ethereum ETH', 'Data from CoinFenla']);
+  expect(stops.slice(4)).toEqual(['Bitcoin BTC', 'Data from CoinFenla']);
 
   /** Clicks where the box's middle is (the pointer, not a node: the row's link lies over it), and the tab it opens. */
   const open = async (box: { x: number; y: number; width: number; height: number } | null) => {
@@ -644,7 +644,7 @@ test('tabbing into a ticker shows each coin it stops on, wherever the loop was, 
     expect((await motion())[0], `phase ${String(phase)}`).toBe('none');
     // On to the credit: the loop goes on, from its start.
     await page.keyboard.press('Tab');
-    expect(await focused(page)).toBe('Powered by CoinFenla');
+    expect(await focused(page)).toBe('Data from CoinFenla');
     expect(await motion()).toEqual(['cfh-roll', 'running']);
     expect(await ticker.locator('.cfh-view').evaluate((view) => view.scrollLeft)).toBe(0);
   }
@@ -710,7 +710,7 @@ test('a refresh keeps the focus on its coin, in the list, the strip and the tick
   expect(await page.locator('coinfenla-ticker .cfh-track').evaluate((track) => getComputedStyle(track).animationName)).toBe('none');
   // The next stop is the one after the coin, not the widget's first coin again.
   await tabs(1);
-  expect(await focused(page)).toBe('Powered by CoinFenla');
+  expect(await focused(page)).toBe('Data from CoinFenla');
 });
 
 test("a refresh that moves the focused coin keeps it whole in the ticker's view", async ({ page }) => {

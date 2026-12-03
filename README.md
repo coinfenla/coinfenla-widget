@@ -53,13 +53,13 @@ Then put a widget where it should appear. Each one carries a plain link inside i
 - **One exact version, with an `integrity` hash.** The hash pins the file: if the file at that address ever changed, the browser would refuse to run it. Your page then doesn't take fixes by itself; to take one, change the version and the hash to the new release's:
 
   ```html
-  <script type="module" src="https://cdn.coinfenla.com/widgets/1.0.0/coinfenla-widget.js" integrity="sha384-XJoB9OvedEieo2u0Q3pPwwpkIYJ8WqrwYo2TuOQLE/67ZDjLGut7VxwMCoU1hzCV" crossorigin="anonymous"></script>
+  <script type="module" src="https://cdn.coinfenla.com/widgets/1.0.1/coinfenla-widget.js" integrity="sha384-59yLEGHc8mswU6jXL999/13r5rb2EmRSe+bwkbrkaSXZSEd+oAQ4ql0q3L6tKHpD" crossorigin="anonymous"></script>
   ```
 
 - **A mirror on jsDelivr**, the same file built from this repo's release tag, with the same hash:
 
   ```html
-  <script type="module" src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@1.0.0/dist/coinfenla-widget.js" integrity="sha384-XJoB9OvedEieo2u0Q3pPwwpkIYJ8WqrwYo2TuOQLE/67ZDjLGut7VxwMCoU1hzCV" crossorigin="anonymous"></script>
+  <script type="module" src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@1.0.1/dist/coinfenla-widget.js" integrity="sha384-59yLEGHc8mswU6jXL999/13r5rb2EmRSe+bwkbrkaSXZSEd+oAQ4ql0q3L6tKHpD" crossorigin="anonymous"></script>
   ```
 
 ## Attributes
@@ -102,7 +102,7 @@ coinfenla-price, coinfenla-list, coinfenla-ticker, coinfenla-converter {
 | `--coinfenla-line` | The outline, the lines between rows and above the credit, the borders of the strip's cells and the badges | `#e8e8ef` | `#2f2d37` |
 | `--coinfenla-ink` | Names, prices, what's typed in the converter, "CoinFenla" in the credit | `#131840` | `#f1ece2` |
 | `--coinfenla-ink-2` | Messages, the badges' words, the fields' labels | `#3b4066` | `#d0c9bb` |
-| `--coinfenla-muted` | Symbols, "24h", notes, "Powered by", the fields' borders, the mark's ring in the dark theme | `#5e6287` | `#a39c8e` |
+| `--coinfenla-muted` | Symbols, "24h", notes, "Data from", the fields' borders, the mark's ring in the dark theme | `#5e6287` | `#a39c8e` |
 | `--coinfenla-accent` | A coin's letter (when it has no logo), the focus ring | `#2c3c9e` | `#b6b8f7` |
 | `--coinfenla-accent-soft` | The circle behind a coin's letter | `#eceefa` | `#26253a` |
 | `--coinfenla-up` | A rise: "▲ +2.80% 24h", a week that went up, a price that just rose | `#077556` | `#28ad7b` |
@@ -124,7 +124,7 @@ coinfenla-price, coinfenla-list, coinfenla-ticker, coinfenla-converter {
 - **A badge** for a coin with little trading ("Little trading": its price may be far from what you'd pay) or one that stopped trading ("No trades since 1 Oct 2026": the last price, with no change), so a page never shows a dead coin's old price as live.
 - **The 7-day line** on the price card with `chart="7d"`: coloured by which way the week went, labelled "7d", and named for screen readers ("Price over 7 days, up").
 - **The converter** works out either field from the other as the visitor types, from the price CoinFenla sends. Commas, spaces and an empty field are fine. It is labelled "For display, not a quote".
-- **The footer:** "Powered by CoinFenla", linking to the coin's page (price card, converter) or CoinFenla's home page (list, ticker). On its left, "Updated 4 min ago" when the prices are more than 3 minutes old.
+- **The footer:** "Data from CoinFenla", linking to the coin's page (price card, converter) or CoinFenla's home page (list, ticker). On its left, "Updated 4 min ago" when the prices are more than 3 minutes old.
 
 Before the first answer a widget says "Loading prices…" (or "price…"). If a refresh fails, it keeps the last prices until they are 10 minutes old; then it says "Prices unavailable right now." A coin CoinFenla doesn't know, a slug that isn't well-formed, or a coin whose answer can't be read is left out of a list; on a price card or converter it gets a message for you, the site's author. An answer the widgets don't know yet, such as a site that may no longer show CoinFenla's prices, shows CoinFenla's own message. The link stays in every state.
 
@@ -151,7 +151,7 @@ Prices are in US dollars first. CoinFenla converts them with a dollar rate it de
 - The ticker's copies, which only make the loop seamless, are hidden from screen readers and their coins are never a tab stop (a click on one still opens its page). The ticker itself can be focused, to pause it, or to scroll it with the arrow keys when it stands still.
 - The converter's fields have visible labels ("Amount (BTC)", "Value (USD)", "Currency") and a decimal keypad on phones.
 - A 2 px focus ring, round a coin's whole row for its link, and a coin with the keyboard's focus is always shown whole: the ticker goes back to the start of its loop and stands there while the focus is on its coins, and a refresh keeps the focus where it is. The credit is at least 28 px tall (32 px on touch screens); the converter's fields are taller.
-- Text is at least 4.5:1 against its background, and the up and down colours at least 4.77:1, in both themes. In the dark theme the mark in "Powered by" has a ring of at least 3:1 against the card and a dark page.
+- Text is at least 4.5:1 against its background, and the up and down colours at least 4.77:1, in both themes. In the dark theme the mark in "Data from" has a ring of at least 3:1 against the card and a dark page.
 - Refreshes are silent: nothing is announced every minute, and a price that changes only changes colour.
 - Checked with axe in Chromium, Firefox and WebKit on every change.
 
@@ -185,11 +185,11 @@ No `style-src` change and no `'unsafe-inline'` are needed: the styles come as a 
 - CoinFenla's servers log those requests (IP address, time, browser, and the page that asked) for 14 days, for security and rate limits. In memory they count only which sites show the widgets. See the [CoinFenla privacy policy](https://www.coinfenla.com/privacy).
 - No cookies are sent or set, nothing is stored on the visitor's device, and there is no fingerprinting or analytics on your page.
 - Depending on where you are, you may need to name these hosts in your own privacy notice. Loading the script from jsDelivr adds it as a host of its own.
-- The "Powered by CoinFenla" link is a plain link (`rel="noopener"`) and opens in a new tab. It keeps the browser's normal referrer, which is how CoinFenla sees which sites send visitors. The coins' links in a list or the ticker (`rel="nofollow noopener"`) keep it too.
+- The "Data from CoinFenla" link is a plain link (`rel="noopener"`) and opens in a new tab. It keeps the browser's normal referrer, which is how CoinFenla sees which sites send visitors. The coins' links in a list or the ticker (`rel="nofollow noopener"`) keep it too.
 
 ## Data terms
 
-- The prices are for display, not for trading. Their use falls under the widgets section of the [CoinFenla Terms](https://www.coinfenla.com/terms): any website, commercial ones included, may show them with the "Powered by CoinFenla" link visible beside them. Don't hide or remove the link, collect the data in bulk, resell it, or use it for trading.
+- The prices are for display, not for trading. Their use falls under the widgets section of the [CoinFenla Terms](https://www.coinfenla.com/terms): any website, commercial ones included, may show them with the "Data from CoinFenla" link visible beside them (older copies reading "Powered by CoinFenla" are fine too). Don't hide or remove the link, collect the data in bulk, resell it, or use it for trading.
 - There is no uptime promise. CoinFenla may change or withdraw the widgets, or block a site.
 - The price is the one CoinFenla shows: the last trade on the coin's busiest up-to-date dollar market among the exchanges CoinFenla reads. The choice of market and the 24h change are CoinFenla's own. The data comes from third parties, and parts of it may be removed at a rights holder's request.
 
@@ -199,7 +199,7 @@ The widgets read their own endpoint on widgets.coinfenla.com. It belongs to the 
 
 ## Make it yours
 
-The code is open source under the MIT licence (keep its notice in your copy). Use the widgets as they are, or fork this repo and adapt them to your site: the layout, the colours, the fonts, what each widget shows. Showing CoinFenla's prices comes with the [CoinFenla Terms](https://www.coinfenla.com/terms#cfh-doc-widget): a clear, visible "Powered by CoinFenla" link beside them, and the prices for display only (see [Data terms](#data-terms)). A fork still asks `widgets.coinfenla.com` for the prices, within the same rate limits; `npm run build` makes your own `dist/coinfenla-widget.js` (see [Development](#development)).
+The code is open source under the MIT licence (keep its notice in your copy). Use the widgets as they are, or fork this repo and adapt them to your site: the layout, the colours, the fonts, what each widget shows. Showing CoinFenla's prices comes with the [CoinFenla Terms](https://www.coinfenla.com/terms#cfh-doc-widget): a clear, visible "Data from CoinFenla" link beside them, and the prices for display only (see [Data terms](#data-terms)). A fork still asks `widgets.coinfenla.com` for the prices, within the same rate limits; `npm run build` makes your own `dist/coinfenla-widget.js` (see [Development](#development)).
 
 ## Hosting the script yourself
 

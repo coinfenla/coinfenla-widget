@@ -39,7 +39,7 @@ describe.each([
   });
 });
 
-describe('the mark in "Powered by"', () => {
+describe('the mark in "Data from"', () => {
   /** The navy of the mark's tile, as src/widget.ts draws it in both themes (the brand's mark, light and dark logo). */
   const TILE = '#161f5a';
   // Behind a transparent widget on a dark page: the page's own colour.
