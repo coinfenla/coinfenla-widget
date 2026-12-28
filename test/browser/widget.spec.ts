@@ -173,9 +173,13 @@ for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", mon
         for (const node of root?.querySelectorAll<HTMLElement>('.cfh-card *') ?? []) {
           const at = node.getBoundingClientRect();
           if (!at.width || !node.checkVisibility({ visibilityProperty: true }) || node.closest('.cfh-tape, .cfh-full, .cfh-status')) continue;
-          // Firefox counts half a drawn line's thickness into its box, on every side.
-          const slack = node instanceof SVGElement ? 1.5 : 0.6;
-          if (at.right > frame.right + slack || at.left < frame.left - slack) say('sticks out:', node);
+          // A drawn shape by its geometry: into its box Firefox counts all that a line's thickness and corners might take.
+          const shape = node as Element instanceof SVGGeometryElement ? (node as unknown as SVGGeometryElement) : null;
+          const drawn = shape?.getBBox();
+          const place = shape?.getScreenCTM();
+          const left = drawn && place ? place.a * drawn.x + place.e : at.left;
+          const right = drawn && place ? left + place.a * drawn.width : at.right;
+          if (right > frame.right + 0.6 || left < frame.left - 0.6) say('sticks out:', node);
           // A coin's name may end in dots; a figure never.
           if (node.matches('.cfh-p, .cfh-fig, .cfh-chg, .cfh-say, .cfh-sym, .cfh-in, b') && node.scrollWidth > node.clientWidth + 1 && node.clientWidth && !node.matches('.cfh-title, .cfh-cut')) say('cut off:', node);
           if (node.matches('button, a, select, input') && at.height < 24) say('too small:', node);
