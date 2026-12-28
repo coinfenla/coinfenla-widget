@@ -56,7 +56,7 @@ export const css = /* css */ `
   position: relative;
   box-sizing: border-box;
   color: var(--cfh-ink);
-  font-family: var(--coinfenla-font, inherit);
+  font-family: var(--coinfenla-font, var(--cfh-font, inherit));
   font-size: 16px;
   line-height: 1.3;
   font-variant-numeric: lining-nums tabular-nums;

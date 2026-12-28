@@ -10,7 +10,8 @@ describe('the stylesheet', () => {
     const { tones } = lookOf(document.body, (colour) => colour);
     const worked = [...tones.matchAll(/--cfh-([\w-]+):var\(--coinfenla-\1,rgb/g)].map(([, name]) => name);
     expect([...names(/var\(--coinfenla-([\w-]+)/g), ...worked].sort()).toEqual(['down', 'font', 'ink', 'line', 'muted', 'radius', 'rail', 'surface', 'surface-2', 'up']);
-    expect(names(/var\(--cfh-([\w-]+)/g)).toEqual(worked.sort());
+    // And the font of a page in a frame that names none (src/look.ts).
+    expect(names(/var\(--cfh-([\w-]+)/g)).toEqual([...worked, 'font'].sort());
     for (const [, name, fallback] of css.matchAll(/var\(--coinfenla-([\w-]+)([^;]*)/g)) expect(fallback, name).toMatch(/^, /);
     // It never sets one itself: a page's own value always wins.
     expect(css).not.toMatch(/--coinfenla-[\w-]+\s*:/);

@@ -97,6 +97,12 @@ export interface Look {
   surface: boolean;
 }
 
+/**
+ * What the browsers call the font of a page that names none. A site builder's embed box (Google Sites, Wix) is such a page, in a
+ * frame of its own: there is no site's font to take there, and the system's reads better than an old book's.
+ */
+const PLAIN = /^["']?(times( new roman)?|serif|-webkit-standard)["']?$/i;
+
 /** Works out the look of a widget where it stands now. `convert`: see read. */
 export function lookOf(host: HTMLElement, convert: (colour: string) => string): Look {
   const parts = (colour: string): Rgba => read(colour, convert);
@@ -113,7 +119,8 @@ export function lookOf(host: HTMLElement, convert: (colour: string) => string): 
   const text = ink ?? ([r, g, b] as const);
   const found = surface ?? groundOf(host, parts);
   const tones = found && (surface ?? contrast(text, found) >= LOST) ? onGround(text, found, !!ink) : onPicture(text);
-  return { tones: TONES.map((name, i) => `--cfh-${name}:var(--coinfenla-${name},${tones[i] ?? ''})`).join(';'), surface: !!surface };
+  const font = self !== top && PLAIN.test(own.fontFamily) ? ';--cfh-font:system-ui,sans-serif' : '';
+  return { tones: TONES.map((name, i) => `--cfh-${name}:var(--coinfenla-${name},${tones[i] ?? ''})`).join(';') + font, surface: !!surface };
 }
 
 /** Every tone as pale as it may be and still be read on the ground. */

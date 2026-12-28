@@ -104,7 +104,7 @@ coinfenla-price, coinfenla-ticker, coinfenla-list, coinfenla-converter {
 | `--coinfenla-surface-2` | A filled box, a ticker's blocks. |
 | `--coinfenla-up`, `--coinfenla-down` | A rise and a fall. |
 | `--coinfenla-radius` | The corners of the box, `12px` unless you say so. |
-| `--coinfenla-font` | The font, if it shouldn't be your page's. |
+| `--coinfenla-font` | The font, if it shouldn't be your page's. In a site builder's embed box, which is a page of its own without a font, it is the system's. |
 
 These names stay as they are for all of version 2. The contrast of a colour you choose is yours to check; the builder tells you when one is hard to read.
 
@@ -179,13 +179,13 @@ The prices are for showing, not for trading. Any website may show them with the 
 `2.js` is always the latest version 2: fixes and additions reach your page without a change in your code. To stay on one exact file, name its version and its hash; the browser then refuses any other file, and you update by hand:
 
 ```html
-<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-bMnJpmp3NYi3GyrHWp5CELrB5VkWzxdO5Fi00NZd+64zlLekX0nuF41VW8Ap1FFf" crossorigin="anonymous"></script>
+<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-j9w6hlBi0kvZKzyXRPPS8Y4gj+zeq0Za1YUwkxAInOdS8hU2hqUlsFsWDoPVU4Py" crossorigin="anonymous"></script>
 ```
 
 The same file is on jsDelivr, from this repository's release:
 
 ```html
-<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-bMnJpmp3NYi3GyrHWp5CELrB5VkWzxdO5Fi00NZd+64zlLekX0nuF41VW8Ap1FFf" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-j9w6hlBi0kvZKzyXRPPS8Y4gj+zeq0Za1YUwkxAInOdS8hU2hqUlsFsWDoPVU4Py" crossorigin="anonymous"></script>
 ```
 
 Or copy `dist/coinfenla-widget.js` to your own site and load it from there. The code is yours to change under the MIT licence (`npm run build` makes your own file); the prices still come from `widgets.coinfenla.com`, with the credit beside them.

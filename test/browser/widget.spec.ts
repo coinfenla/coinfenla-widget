@@ -725,7 +725,13 @@ test('fills a sandboxed frame, as Google Sites hosts it', async ({ page }) => {
   await expect(frame.locator('coinfenla-list .cfh-title')).toHaveText(['Bitcoin', 'Ethereum', 'XRP']);
   for (const tag of ['coinfenla-ticker', 'coinfenla-list']) {
     expect(await frame.locator(tag).evaluate((node) => node.getBoundingClientRect().width), tag).toBe(500);
+    // A page in a frame that names no font has the system's; a page that stands for itself keeps what it has.
+    expect(await style(frame.locator(`${tag} .cfh-card`), 'font-family'), tag).toMatch(/^system-ui/);
   }
+  await page.evaluate((api) => {
+    document.querySelector('main')?.insertAdjacentHTML('beforeend', `<coinfenla-price coin="bitcoin" size="row" api="${api}"></coinfenla-price>`);
+  }, API);
+  expect(await style(page.locator('main > coinfenla-price .cfh-card'), 'font-family')).not.toMatch(/system-ui/);
 });
 
 test('a script that loads twice changes nothing', async ({ page }) => {
