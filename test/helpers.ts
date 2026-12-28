@@ -146,7 +146,6 @@ export const parts = (element: Element, selector: string): HTMLElement[] => [
 export const state = (element: Element) => part(element, '.cfh-card').dataset.state;
 export const statusText = (element: Element) => part(element, '.cfh-status').textContent;
 export const noteText = (element: Element) => part(element, '.cfh-note').textContent;
+/** The link a widget draws itself. */
 export const link = (element: Element) => part(element, '.cfh-link') as HTMLAnchorElement;
-/** The footer's notes, left of the link: how old the prices are, and the rate's label. */
-export const footText = (element: Element) => part(element, '.cfh-foot > span').textContent;
 export const shown = (node: Element): boolean => !(node as HTMLElement).hidden;

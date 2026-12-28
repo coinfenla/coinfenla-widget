@@ -1,0 +1,29 @@
+{
+  "currency": "USD",
+  "now": "2026-12-28T17:31:20Z",
+  "coins": [
+    {
+      "slug": "bitcoin",
+      "name": "Bitcoin",
+      "symbol": "BTC",
+      "logo": "https://cdn.coinfenla.com/coin-logos/small/bitcoin.png?v=1796083200",
+      "rank": 1,
+      "price": 48658.04,
+      "change24h": -2.55222908238193,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/bitcoin",
+      "change7d": 8.458740552943416,
+      "change30d": -18.240747792134048,
+      "change1y": -44.671729005055624,
+      "day": {
+        "answer": "notReally",
+        "often": "week",
+        "days": 361
+      }
+    }
+  ],
+  "missing": [],
+  "rate": null
+}

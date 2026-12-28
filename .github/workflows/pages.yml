@@ -1,6 +1,6 @@
 name: Pages
 
-# Publishes the demo: docs/, with the committed dist/ (the file a release serves from cdn.coinfenla.com and
+# Publishes the demo: docs/, with the committed dist/ (the file a release serves from widgets.coinfenla.com and
 # jsDelivr mirrors, which CI checks against a fresh build) and the sample answers from test/fixtures/.
 on:
   push:

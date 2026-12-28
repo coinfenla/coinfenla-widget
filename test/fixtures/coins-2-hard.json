@@ -1,0 +1,49 @@
+{
+  "currency": "USD",
+  "now": "2026-12-28T17:31:20Z",
+  "coins": [
+    {
+      "slug": "tinycoin",
+      "name": "Tinycoin",
+      "symbol": "TINYCOIN",
+      "logo": null,
+      "rank": null,
+      "price": 2.124e-10,
+      "change24h": -48.61,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/tinycoin",
+      "change7d": -71.3,
+      "change30d": 2144.2,
+      "change1y": -99.94,
+      "day": {
+        "answer": "very",
+        "often": "biggest",
+        "days": 361
+      }
+    },
+    {
+      "slug": "longcoin",
+      "name": "The Association of Very Long Coin Names",
+      "symbol": "LONGSYMBOL",
+      "logo": null,
+      "rank": null,
+      "price": 1284903.18,
+      "change24h": 0.0212,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/longcoin",
+      "change7d": 0.4,
+      "change30d": -1.1,
+      "change1y": 312.8,
+      "day": {
+        "answer": "quiet",
+        "days": 212
+      }
+    }
+  ],
+  "missing": [],
+  "rate": null
+}

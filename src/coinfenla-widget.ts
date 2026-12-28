@@ -1,20 +1,23 @@
 /**
- * CoinFenla widgets: <coinfenla-price>, <coinfenla-list>, <coinfenla-ticker> and <coinfenla-converter>.
+ * CoinFenla widgets, version 2: <coinfenla-price>, <coinfenla-ticker>, <coinfenla-list> and <coinfenla-converter>.
  *
- * Framework-free, no dependencies, Shadow DOM. Every word from the server is written with textContent,
- * never as HTML; links only ever go to www.coinfenla.com, and logos only load from /coin-logos/ on
- * cdn.coinfenla.com. Each element is defined once, even when the script loads twice.
+ * Framework-free, no dependencies, Shadow DOM. Every word from the server is written with textContent, never as HTML; the
+ * one link is the page's own, and logos only load from /coin-logos/ on widgets.coinfenla.com. Each element is defined once,
+ * even when the script loads twice; in a browser without what they need, the page keeps its plain link.
  */
 import { CoinfenlaConverter } from './converter';
 import { CoinfenlaList } from './list';
 import { CoinfenlaPrice } from './price';
 import { CoinfenlaTicker } from './ticker';
 
-for (const [name, element] of [
-  ['coinfenla-price', CoinfenlaPrice],
-  ['coinfenla-list', CoinfenlaList],
-  ['coinfenla-ticker', CoinfenlaTicker],
-  ['coinfenla-converter', CoinfenlaConverter],
-] as const) {
-  if (!customElements.get(name)) customElements.define(name, element);
+// Together, exactly the browsers the README names: Chrome and Edge 111, Firefox 115 (113), Safari 16.4.
+if ('adoptedStyleSheets' in document && CSS.supports('color', 'color-mix(in srgb,red,red)')) {
+  for (const [name, element] of [
+    ['coinfenla-price', CoinfenlaPrice],
+    ['coinfenla-ticker', CoinfenlaTicker],
+    ['coinfenla-list', CoinfenlaList],
+    ['coinfenla-converter', CoinfenlaConverter],
+  ] as const) {
+    if (!customElements.get(name)) customElements.define(name, element);
+  }
 }

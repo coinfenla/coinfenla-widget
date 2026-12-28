@@ -1,13 +1,16 @@
-// The size budget: dist/coinfenla-widget.js (all four widgets) gzipped at level 9 must stay at or under 12,288 bytes.
+// The size budget: dist/coinfenla-widget.js (all four widgets) at most 16,384 bytes gzipped (level 9), and 15,360 as Brotli, which
+// every browser the widgets support takes and widgets.coinfenla.com sends.
 import { readFile } from 'node:fs/promises';
-import { gzipSync } from 'node:zlib';
-
-const BUDGET = 12_288;
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 
 const file = await readFile(new URL('../dist/coinfenla-widget.js', import.meta.url));
-const gzipped = gzipSync(file, { level: 9 }).length;
-console.log(`dist/coinfenla-widget.js: ${file.length} bytes, ${gzipped} bytes gzipped (budget ${BUDGET})`);
-if (gzipped > BUDGET) {
-  console.error(`Over budget by ${gzipped - BUDGET} bytes.`);
+const sizes = [
+  ['gzipped', gzipSync(file, { level: 9 }).length, 16_384],
+  ['as Brotli', brotliCompressSync(file, { params: { [constants.BROTLI_PARAM_QUALITY]: 11, [constants.BROTLI_PARAM_SIZE_HINT]: file.length } }).length, 15_360],
+];
+console.log(`dist/coinfenla-widget.js: ${file.length} bytes, ${sizes.map(([how, size, budget]) => `${size} ${how} (budget ${budget})`).join(', ')}`);
+const over = sizes.filter(([, size, budget]) => size > budget);
+if (over.length) {
+  console.error(over.map(([how, size, budget]) => `Over budget by ${size - budget} bytes ${how}.`).join('\n'));
   process.exit(1);
 }

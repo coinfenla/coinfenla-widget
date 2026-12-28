@@ -1,0 +1,73 @@
+{
+  "currency": "USD",
+  "now": "2026-12-28T17:31:20Z",
+  "coins": [
+    {
+      "slug": "starknet",
+      "name": "Starknet",
+      "symbol": "STRK",
+      "logo": "https://cdn.coinfenla.com/coin-logos/small/starknet.png?v=1796083200",
+      "rank": 77,
+      "price": 0.05462,
+      "change24h": -10.590931412669827,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/starknet"
+    },
+    {
+      "slug": "layerzero",
+      "name": "LayerZero",
+      "symbol": "ZRO",
+      "logo": null,
+      "rank": 76,
+      "price": 0.5569,
+      "change24h": -9.81376518218625,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/layerzero"
+    },
+    {
+      "slug": "arbitrum",
+      "name": "Arbitrum",
+      "symbol": "ARB",
+      "logo": null,
+      "rank": 53,
+      "price": 0.0961,
+      "change24h": -7.328833172613303,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/arbitrum"
+    },
+    {
+      "slug": "xrp",
+      "name": "XRP",
+      "symbol": "XRP",
+      "logo": null,
+      "rank": 6,
+      "price": 0.76013,
+      "change24h": -5.1236925534836155,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/xrp"
+    },
+    {
+      "slug": "ethereum",
+      "name": "Ethereum",
+      "symbol": "ETH",
+      "logo": null,
+      "rank": 2,
+      "price": 1546.82,
+      "change24h": -3.193666489345056,
+      "trading": "listed",
+      "stoppedAt": null,
+      "updatedAt": "2026-12-28T17:30:50Z",
+      "url": "https://www.coinfenla.com/price/ethereum"
+    }
+  ],
+  "missing": [],
+  "rate": null
+}

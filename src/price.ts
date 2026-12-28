@@ -1,51 +1,78 @@
-/** <coinfenla-price coin="bitcoin" chart="7d">: one coin's price and 24h change, with the 7-day line if asked. */
-import type { Coins } from './api';
-import { add, coinView, DIRECTIONS, svg, type CoinView } from './dom';
-import { points, trend } from './spark';
+/**
+ * <coinfenla-price coin="bitcoin">: one coin. A card with its price, its change over 24 hours, one sentence about its day and
+ * the line with stops; or with size="row" a single line.
+ */
+import type { Ask, Coin } from './api';
+import { add, changeOf, Logo, Moved, Price, Say, Stops, write } from './parts';
 import { Widget } from './widget';
+import { dayLine, rowNote } from './words';
 
-const WIDE = 120;
-const HIGH = 32;
+/** From how many characters a card's price, and a row's, is written smaller. */
+const LARGE = [11, 15] as const;
+export const SMALL = [11, 14] as const;
+
+interface Parts {
+  row: boolean;
+  logo: Logo;
+  title: HTMLElement;
+  symbol: HTMLElement;
+  price: Price;
+  moved: Moved;
+  say: Say | null;
+  stops: Stops | null;
+}
 
 export class CoinfenlaPrice extends Widget {
-  static override observedAttributes = [...Widget.observedAttributes, 'coin', 'chart'];
+  static override observedAttributes = [...Widget.observedAttributes, 'coin', 'size'];
 
-  readonly #view: CoinView;
-  readonly #chart: HTMLDivElement;
-  readonly #line: SVGSVGElement;
-  readonly #area: SVGPolygonElement;
-  readonly #path: SVGPolylineElement;
+  #parts: Parts | null = null;
 
   constructor() {
-    super('cfh-one', true);
-    this.#view = coinView(this.main, 'div', 'cfh-coin');
-    this.#chart = add(this.main, 'div', 'cfh-chart');
-    this.#line = svg(this.#chart, 'svg', { viewBox: `0 0 ${WIDE} ${HIGH}`, preserveAspectRatio: 'none', role: 'img' });
-    this.#area = svg(this.#line, 'polygon', { class: 'cfh-area' });
-    this.#path = svg(this.#line, 'polyline', { class: 'cfh-line' });
-    const period = add(this.#chart, 'span', 'cfh-per');
-    period.textContent = '7d';
-    period.setAttribute('aria-hidden', 'true');
+    super('cfh-one', true, 240);
   }
 
-  protected override spark(): boolean {
-    return (this.getAttribute('chart') ?? '').trim().toLowerCase() === '7d';
+  protected override asks(): Pick<Ask, 'week' | 'detail'> {
+    return { week: false, detail: !this.choice('size', ['row']) };
   }
 
-  protected paint(data: Coins | null, again: boolean): void {
-    const coin = data?.coins[0];
-    this.main.hidden = !coin;
+  protected override paint(coins: Coin[] | null, again: boolean): void {
+    const row = this.choice('size', ['row']) === 'row';
+    const parts = this.#parts?.row === row ? this.#parts : (this.#parts = this.#build(row));
+    const { logo, title, symbol, price, moved, say, stops } = parts;
+    logo.root.hidden = this.hides('logo');
+    symbol.hidden = row || this.hides('symbol');
+    moved.root.hidden = this.hides('change');
+    if (say) say.root.hidden = this.hides('sentence');
+    if (stops) stops.root.hidden = this.hides('line');
+    const coin = coins?.[0];
     this.card.setAttribute('aria-label', coin ? `${coin.name} price` : 'CoinFenla price');
     if (!coin) return;
-    this.#view.set(coin, again);
-    const line = this.spark() ? coin.spark : null;
-    this.#chart.hidden = !line;
-    if (!line) return;
-    const drawn = points(line, WIDE, HIGH, 2);
-    this.#path.setAttribute('points', drawn);
-    this.#area.setAttribute('points', `0,${HIGH} ${drawn} ${WIDE},${HIGH}`);
-    const way = trend(line);
-    this.#line.setAttribute('class', `cfh-spark ${DIRECTIONS.get(way)?.[0] ?? ''}`);
-    this.#line.setAttribute('aria-label', `Price over 7 days, ${way}`);
+    logo.set(coin);
+    write(title, coin.name);
+    title.title = coin.name;
+    write(symbol, coin.symbol);
+    price.set(coin, this.whole(), again);
+    moved.set(changeOf(coin.change), row ? rowNote(coin) : '');
+    say?.set(dayLine(coin));
+    stops?.set(coin);
+  }
+
+  protected override fit(): void {
+    this.#parts?.say?.fit();
+    this.#parts?.stops?.draw();
+  }
+
+  #build(row: boolean): Parts {
+    this.card.classList.toggle('cfh-row', row);
+    this.card.classList.toggle('cfh-one', !row);
+    this.main.replaceChildren();
+    const name = row ? this.main : add(this.main, 'div', 'cfh-name');
+    const logo = new Logo(name);
+    const title = add(name, 'b', 'cfh-title');
+    const symbol = add(name, 'span', 'cfh-sym');
+    const figures = row ? add(this.main, 'span', 'cfh-num') : this.main;
+    const price = new Price(figures, row ? 'cfh-p' : 'cfh-fig', { split: !row, lengths: row ? SMALL : LARGE });
+    const moved = new Moved(figures, '24h');
+    return { row, logo, title, symbol, price, moved, say: row ? null : new Say(this.main), stops: row ? null : new Stops(this.main) };
   }
 }

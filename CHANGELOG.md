@@ -2,6 +2,21 @@
 
 All notable changes to the widgets. Versions follow [semantic versioning](https://semver.org/); each release is a git tag (`v1.0.0`) and a [GitHub release](https://github.com/coinfenla/coinfenla-widget/releases). Security fixes are marked **Security**.
 
+## 2.0.0 (unreleased)
+
+New widgets under the same names. Version 1 stays at its own address, unchanged; this one is `https://widgets.coinfenla.com/2.js`.
+
+- **One link.** The link in your own code is the credit, "Data by CoinFenla", and the only link the widgets put on a page. Coins no longer link to CoinFenla: in a list a coin opens where it stands, or goes to your own page with `link="/coins/{coin}"`. Without a link in your code the widget draws one, `rel="nofollow noopener"`. A page with several widgets has one credit.
+- **Your site's look by itself.** The page's own font and text colour; every other tone is worked out from them and from what the widget stands on, 4.6 to 1 at least, on a white, a dark, a coloured page, a picture or a gradient. It looks again when the page changes its theme. No box unless you ask for one. `theme`, `background` and `border` are gone.
+- **"Is that a lot?"** on the price card and in an opened coin: the answer, and how often the coin moves this far, from its own last year. And the line with stops: where the price stood a year, 30 days and 7 days ago.
+- **The ticker stands still to be read,** then turns over; a pause and a "next" button, on a phone too. `move="scroll"` is the tape, `look="blocks"` turns blocks.
+- **Lists of the day's gainers and losers:** `show="gainers"` or `show="losers"`, in a list or a ticker.
+- **`currency="auto"`:** each visitor's own currency, by the time zone of their device.
+- **`hide`, `size="row"`, `tap`, `link`, `box`:** what is shown, a price in a single line, what a tap does, a box.
+- **One height for each kind,** whatever the coin or the state, and the code keeps the place free, so the page doesn't move when the widget comes.
+- **One address** for the script, the prices and the logos: `widgets.coinfenla.com`.
+- The script is a plain one now, `<script async src="…">`, not a module.
+
 ## 1.0.1 (2026-12-03)
 
 - **The credit reads "Data from CoinFenla"** (it was "Powered by CoinFenla"): the same words as the API's credit, and they say what the link is, the source of the prices. The link, its place, its mark and its colours are unchanged. Copies that still read "Powered by CoinFenla" stay allowed by the [widgets' terms](https://www.coinfenla.com/terms#cfh-doc-widget). Served from `/widgets/1.0.1/` and as the latest 1.x from `/widgets/1/`.

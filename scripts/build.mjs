@@ -1,4 +1,4 @@
-// Builds dist/coinfenla-widget.js: one minified ES module, the same bytes on every machine,
+// Builds dist/coinfenla-widget.js: one minified script, the same bytes on every machine,
 // so CI can check that the committed file matches a fresh build and SRI hashes stay valid.
 import { readFile } from 'node:fs/promises';
 import { build, transform } from 'esbuild';
@@ -25,7 +25,7 @@ await build({
   entryPoints: ['src/coinfenla-widget.ts'],
   outfile: 'dist/coinfenla-widget.js',
   bundle: true,
-  format: 'esm',
+  format: 'iife',
   minify: true,
   target,
   charset: 'utf8',

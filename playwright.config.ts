@@ -20,5 +20,7 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    // The Edge a Windows PC has, for a machine without the test tool's own Chromium: npm run test:browser -- --project=edge
+    ...(process.env.CI ? [] : [{ name: 'edge', use: { ...devices['Desktop Edge'], channel: 'msedge' } }]),
   ],
 });

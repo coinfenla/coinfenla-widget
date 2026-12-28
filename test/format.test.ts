@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { formatAmount, formatChange, formatDay, parseAmount } from '../src/format';
-import { points, trend } from '../src/spark';
+import { describe, expect, it, vi } from 'vitest';
+import { CURRENCIES, formatAmount, formatChange, formatDay, ownCurrency, parseAmount } from '../src/format';
 
 describe('reading what a visitor types', () => {
   it.each([
@@ -151,9 +150,17 @@ describe('writing changes', () => {
     [0.004, '0.00%', 'flat'],
     [-0.004, '0.00%', 'flat'],
     [0, '0.00%', 'flat'],
-    [12_345.678, '+12,345.68%', 'up'],
-  ])('writes %s as %s, %s', (percent, text, direction) => {
-    expect(formatChange(percent)).toEqual([text, direction]);
+    // No decimals from 100% up: nobody reads the cents of a coin that went up twenty times.
+    [12_345.678, '+12,346%', 'up'],
+    [2143.7064, '+2,144%', 'up'],
+    [-99.99, '−99.99%', 'down'],
+  ])('writes %s as %s, %s', (percent, text, way) => {
+    expect(formatChange(percent)).toEqual({ text, way });
+  });
+
+  it('writes one decimal where a figure is small, and the arrow agrees with what is written', () => {
+    expect(formatChange(-18.2407, 1)).toEqual({ text: '−18.2%', way: 'down' });
+    expect(formatChange(-0.04, 1)).toEqual({ text: '0.0%', way: 'flat' });
   });
 });
 
@@ -169,23 +176,44 @@ describe('writing days', () => {
   });
 });
 
-describe('the 7-day line', () => {
-  it('spreads the points across the width, highest at the top, inside the padding', () => {
-    expect(points([1, 3, 2], 100, 30, 2)).toBe('0,28 50,2 100,15');
+describe('leaving the cents out', () => {
+  it.each([
+    [48_547.99, 100, '$48,548'],
+    [100, 100, '$100'],
+    [99.99, 100, '$99.99'],
+    // By the size as shown: a price its digits round up to the limit has none either.
+    [99.996, 100, '$100'],
+    [1_543.61, 1000, '$1,544'],
+    [459.1, 1000, '$459.10'],
+    [0.0546, 100, '$0.0546'],
+  ])('writes %s, whole from %s up, as %s', (amount, whole, text) => {
+    expect(formatAmount(amount, 'USD', 'price', whole)).toBe(text);
   });
+});
 
-  it('keeps a line that never moves in the middle', () => {
-    expect(points([5, 5, 5, 5], 120, 32, 2)).toBe('0,16 40,16 80,16 120,16');
-  });
-
-  it('rounds to two decimals', () => {
-    expect(points([0, 1, 0.5], 10, 10, 1)).toBe('0,9 5,1 10,5');
-    expect(points([1, 2, 3, 4, 5, 6, 7], 100, 32, 2).split(' ')[1]).toBe('16.67,25.33');
-  });
-
-  it('says which way the week went, from the first point to the last', () => {
-    expect(trend([84_027.3, 86_664, 85_990])).toBe('up');
-    expect(trend([3, 1, 2])).toBe('down');
-    expect(trend([2, 9, 2])).toBe('flat');
+describe("a visitor's own currency", () => {
+  it.each([
+    ['Asia/Calcutta', 'INR'],
+    ['Asia/Kolkata', 'INR'],
+    ['Europe/London', 'GBP'],
+    ['Asia/Tokyo', 'JPY'],
+    ['Asia/Shanghai', 'CNY'],
+    ['Australia/Sydney', 'AUD'],
+    ['Europe/Zurich', 'CHF'],
+    ['Europe/Berlin', 'EUR'],
+    ['Europe/Dublin', 'EUR'],
+    ['Atlantic/Canary', 'EUR'],
+    ['Europe/Warsaw', 'EUR'],
+    ['Europe/Istanbul', 'USD'],
+    ['Europe/Moscow', 'USD'],
+    ['America/New_York', 'USD'],
+    ['America/Sao_Paulo', 'USD'],
+    ['Asia/Dubai', 'USD'],
+    ['Atlantic/Bermuda', 'USD'],
+    ['UTC', 'USD'],
+  ])('on a device set to %s is %s', (timeZone, currency) => {
+    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone } as Intl.ResolvedDateTimeFormatOptions);
+    expect(ownCurrency()).toBe(currency);
+    expect(CURRENCIES).toContain(currency);
   });
 });

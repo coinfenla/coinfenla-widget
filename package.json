@@ -1,8 +1,8 @@
 {
   "name": "@coinfenla/widgets",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
-  "description": "Small, dependency-free web components that show coin prices from CoinFenla on any website: a price card, a list, a ticker and a converter.",
+  "description": "Crypto price widgets for any website, in the site's own font and colours and with one link: a price, a ticker, a list and a converter. No dependencies.",
   "license": "MIT",
   "author": "Rudranx Digital Labs",
   "homepage": "https://www.coinfenla.com",

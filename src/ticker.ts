@@ -1,114 +1,324 @@
 /**
- * <coinfenla-ticker top="10"> or <coinfenla-ticker coins="…">: a strip that scrolls sideways in a loop,
- * with CSS only, each coin opening its page. It pauses on hover and focus; with reduced motion it stands still and
- * scrolls by hand.
+ * <coinfenla-ticker top="10">: a header strip. The coins stand still to be read, then turn over to the next ones like a
+ * station board; the pointer or the keyboard on it holds it, a button pauses it and another steps on. move="scroll" makes it a
+ * tape, move="still" leaves it standing; look="blocks" turns each place as a block. For visitors who ask for less motion it
+ * stands still, and the button changes the coins without one.
  */
-import type { Coin, Coins, Want } from './api';
-import { add } from './dom';
-import { listUnits, Rows } from './list';
+import type { Coin, Want } from './api';
+import { add, changeOf, isCalm, Logo, Moved, Price, svg, write } from './parts';
+import { SMALL } from './price';
 import { Widget } from './widget';
+import { rowNote } from './words';
 
-/** How fast the strip moves, in pixels a second, however many coins and however wide the view. */
+/** How long the coins stand, and how much later each place turns than the one before it, in ms. */
+const STAND = 5_000;
+const STAGGER = 110;
+/** The narrowest place, the gap between two, and the most places. */
+const NARROW = 116;
+const GAP = 12;
+const PLACES = 6;
+/** From this price up a strip that is read in passing has no cents. */
+const PASSING = 1_000;
+/** How fast the tape runs, in pixels a second, however many coins and however wide the view. */
 const SPEED = 45;
 
-export class CoinfenlaTicker extends Widget {
-  static override observedAttributes = [...Widget.observedAttributes, 'coins', 'top'];
+const PAUSE = 'M5 3.5v9M11 3.5v9';
+const PLAY = 'M5 3 12 8 5 13Z';
+const NEXT = 'M6 3.5 10.5 8 6 12.5';
 
-  readonly #view: HTMLDivElement;
-  readonly #track: HTMLDivElement;
-  /** The run of coins, then copies of it: the loop moves the track by half its width. */
-  readonly #runs: Rows[] = [];
+type Hides = (part: string) => boolean;
+
+/** One coin of the strip: its logo, its symbol and price, and under them its change. */
+class Face {
+  readonly root: HTMLSpanElement;
+  readonly #logo: Logo;
+  readonly #name: HTMLSpanElement;
+  readonly #symbol: HTMLElement;
+  readonly #price: Price;
+  readonly #moved: Moved;
+
+  constructor(parent: Node) {
+    this.root = add(parent, 'span', 'cfh-face');
+    this.#logo = new Logo(this.root);
+    const two = add(this.root, 'span', 'cfh-two');
+    const first = add(two, 'span');
+    // The strip shows the symbol only; screen readers read the coin's name.
+    this.#name = add(first, 'span', 'cfh-full');
+    this.#symbol = add(first, 'b', 'cfh-cut');
+    this.#price = new Price(first, 'cfh-p', { lengths: SMALL });
+    this.#moved = new Moved(two, '24h');
+  }
+
+  set(coin: Coin, whole: number, hides: Hides, again: boolean): void {
+    this.#logo.root.hidden = hides('logo');
+    this.#moved.root.hidden = hides('change');
+    this.#logo.set(coin);
+    write(this.#name, `${coin.name} `);
+    write(this.#symbol, coin.symbol || coin.name);
+    this.#price.set(coin, Math.min(whole, PASSING), again);
+    this.#moved.set(changeOf(coin.change), rowNote(coin));
+  }
+
+  /** Whether the symbol had to give way, or the change sticks out of its place. */
+  isCut(): boolean {
+    return this.#symbol.scrollWidth > this.#symbol.clientWidth;
+  }
+  sticksOut(place: Element): boolean {
+    return this.#moved.root.getBoundingClientRect().right > place.getBoundingClientRect().right;
+  }
+}
+
+interface Place {
+  root: HTMLLIElement;
+  front: Face;
+  /** The face that rolls up, of a block. */
+  back: Face | null;
+}
+
+export class CoinfenlaTicker extends Widget {
+  static override observedAttributes = [...Widget.observedAttributes, 'coins', 'top', 'show', 'move', 'look'];
+
+  readonly #controls: HTMLDivElement;
+  readonly #pause: HTMLButtonElement;
+  readonly #sign: SVGPathElement;
+  readonly #next: HTMLButtonElement;
   #coins: Coin[] = [];
-  /** The distance one loop covers, in pixels, as its duration was last set for. */
+  /** How it is built: "turn", "turn blocks", "still", "scroll". */
+  #built = '';
+  #places: Place[] = [];
+  #track: HTMLDivElement | null = null;
+  #runs: { root: HTMLUListElement; faces: Face[] }[] = [];
+  /** Which page of coins stands on the strip: page 1 begins with the first coin that had no place on page 0. */
+  #page = 0;
+  /** Stopped by the visitor's button; held while the pointer or the keyboard is on it. */
+  #stopped = false;
+  #held = false;
+  #visible = false;
+  #turning = false;
+  #timer = 0;
+  /** The distance one loop of the tape covers, as its duration was last set for. */
   #shift = 0;
 
   constructor() {
     super('cfh-ticker', false, 240);
     this.card.setAttribute('aria-label', 'Coin prices');
-    // Focusable, so a keyboard can pause it (focus) or scroll it (reduced motion).
-    this.#view = add(this.main, 'div', 'cfh-view');
-    this.#view.tabIndex = 0;
-    // A coin with the keyboard's focus: the loop goes back to its start and stands there (a moving track can't be
-    // scrolled to), and the view scrolls to the coin's whole row and ring. A pointer's focus moves nothing, so a click
-    // never lands on another coin.
-    this.#view.addEventListener('focusin', (event) => {
-      const target = event.target instanceof Element ? event.target : null;
-      if (!target?.closest('li') || !target.matches(':focus-visible')) return;
-      this.#track.classList.add('cfh-hold');
-      this.#reveal();
+    this.#controls = document.createElement('div');
+    this.#controls.className = 'cfh-ctl';
+    this.main.after(this.#controls);
+    const button = (path: string): [HTMLButtonElement, SVGPathElement] => {
+      const made = add(this.#controls, 'button');
+      made.type = 'button';
+      return [made, svg(svg(made, 'svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }), 'path', { d: path })];
+    };
+    [this.#pause, this.#sign] = button(PAUSE);
+    [this.#next] = button(NEXT);
+    this.#next.setAttribute('aria-label', 'Next coins');
+    this.#pause.addEventListener('click', () => {
+      this.#stopped = !this.#stopped;
+      this.#rest();
     });
-    // From coin to coin, the loop stays at its start. Once the focus leaves the coins it goes on from there, and once
-    // it leaves the view, so does the view, so no blank band scrolls through; standing still, the view stays put.
-    this.#view.addEventListener('focusout', (event) => {
-      const to = event.relatedTarget instanceof Element && this.#view.contains(event.relatedTarget) ? event.relatedTarget : null;
-      if (!to?.closest('li')) this.#track.classList.remove('cfh-hold');
-      if (!to && !matchMedia('(prefers-reduced-motion: reduce)').matches) this.#view.scrollLeft = 0;
+    this.#next.addEventListener('click', () => {
+      this.#turn();
     });
-    this.#track = add(this.#view, 'div', 'cfh-track');
-    this.#copies(2);
-    if ('ResizeObserver' in window) {
-      // A price a digit longer moves the coins after it: a focused coin stays whole in view.
-      const sizes = new ResizeObserver(() => {
-        this.#fit();
-        this.#reveal();
+    const hold = (held: boolean) => (event: Event): void => {
+      // The keyboard's focus holds it, a pointer's doesn't: a button that was clicked would hold it for good.
+      if (held && event.type === 'focusin' && !(event.target as Element).matches(':focus-visible')) return;
+      this.#held = held;
+      this.#rest();
+    };
+    for (const type of ['pointerenter', 'focusin']) this.card.addEventListener(type, hold(true));
+    for (const type of ['pointerleave', 'focusout']) this.card.addEventListener(type, hold(false));
+    this.#rest();
+  }
+
+  protected override wants(): Want[] {
+    return this.list(10);
+  }
+
+  protected override seen(visible: boolean): void {
+    this.#visible = visible;
+    this.#rest();
+  }
+
+  #move(): 'turn' | 'scroll' | 'still' {
+    return this.choice('move', ['scroll', 'still']) || 'turn';
+  }
+
+  protected override paint(coins: Coin[] | null, again: boolean): void {
+    this.#coins = coins ?? [];
+    const move = this.#move();
+    const blocks = move !== 'scroll' && this.choice('look', ['blocks']) === 'blocks';
+    const built = `${move}${blocks ? ' blocks' : ''}`;
+    if (built !== this.#built) {
+      this.#built = built;
+      this.card.classList.toggle('cfh-blocks', blocks);
+      this.main.replaceChildren();
+      this.#places = [];
+      this.#runs = [];
+      this.#shift = 0;
+      this.#track = move === 'scroll' ? add(add(this.main, 'div', 'cfh-tape'), 'div', 'cfh-track') : null;
+      if (!this.#track) add(this.main, 'ul', 'cfh-places').setAttribute('role', 'list');
+      this.#rest();
+    }
+    if (!again) this.#page = 0;
+    this.#fill(again);
+  }
+
+  protected override fit(): void {
+    if (this.#track) this.#loop();
+    else this.#arrange();
+  }
+
+  // ---------- the board: places that turn over
+
+  #coinAt(place: number): Coin | undefined {
+    return this.#coins[(this.#page * this.#places.length + place) % this.#coins.length];
+  }
+
+  #set(face: Face, coin: Coin | undefined, again: boolean): void {
+    if (coin) face.set(coin, this.whole(), (part) => this.hides(part), again);
+  }
+
+  /** Writes what stands on the strip now: the same coins with new prices, or other coins. */
+  #fill(again: boolean): void {
+    this.#places.forEach(({ front }, i) => {
+      this.#set(front, this.#coinAt(i), again);
+    });
+    for (const { faces } of this.#runs) {
+      faces.forEach((face, i) => {
+        this.#set(face, this.#coins[i], again);
       });
-      sizes.observe(this.#view);
-      sizes.observe(this.#runs[0]?.list ?? this.#view);
     }
   }
 
-  protected override units(): Want[] {
-    return listUnits(this, 10);
+  /** As many places as have room with every price and symbol whole, in the site's own font. */
+  #arrange(): void {
+    const list = this.main.firstElementChild;
+    if (!list?.clientWidth) return;
+    // While there are no prices, the places stand as many as the width allows.
+    const [first, ...others] = this.wants();
+    const count = this.#coins.length || (typeof first === 'object' ? first.count : 1 + others.length);
+    const arrange = (buttons: boolean): boolean => {
+      this.#controls.hidden = !buttons;
+      let n = Math.max(1, Math.min(PLACES, count, Math.floor((list.clientWidth + GAP) / NARROW)));
+      this.#put(list, n);
+      while (n > 1 && this.#places.some(({ front }) => front.isCut())) this.#put(list, --n);
+      return n >= count;
+    };
+    // With a place for every coin there is nothing to turn, and the buttons' room is the coins'.
+    if (!arrange(false)) arrange(true);
+    list.classList.remove('cfh-few');
+    list.classList.toggle('cfh-few', this.#places.some(({ root, front }) => front.sticksOut(root)));
   }
 
-  protected paint(data: Coins | null, again: boolean): void {
-    this.main.hidden = !data;
-    if (!data) return;
-    this.#coins = data.coins;
-    for (const run of this.#runs) run.set(data.coins, again);
-    // A coin with the keyboard's focus that the refresh moved to a new place stays whole in view.
-    this.#reveal();
-  }
-
-  /**
-   * Keeps `count` runs. Every copy only fills the loop: hidden from screen readers and never a tab stop, but its
-   * coins open their pages when clicked, as the first run's do.
-   */
-  #copies(count: number): void {
-    while (this.#runs.length < count) {
-      const copy = this.#runs.length > 0;
-      const run = new Rows(this.#track, 'cfh-run', 'cfh-tick', copy);
-      if (copy) run.list.setAttribute('aria-hidden', 'true');
-      run.set(this.#coins);
-      this.#runs.push(run);
+  #put(list: Element, count: number): void {
+    if (count === this.#places.length) return;
+    this.#page = 0;
+    const blocks = this.#built.endsWith('blocks');
+    for (const { root } of this.#places.splice(count)) root.remove();
+    while (this.#places.length < count) {
+      const root = add(list, 'li', 'cfh-place');
+      const front = new Face(root);
+      const back = blocks ? new Face(root) : null;
+      back?.root.setAttribute('aria-hidden', 'true');
+      this.#places.push({ root, front, back });
     }
-    for (const run of this.#runs.splice(count)) run.list.remove();
+    this.#fill(false);
   }
 
-  /** While a coin has the keyboard's focus (the loop at its start), scrolls the view just enough to show its row whole. */
-  #reveal(): void {
-    const row = this.#track.classList.contains('cfh-hold') ? this.shadowRoot?.activeElement?.closest('li') : null;
-    if (!row) return;
-    const view = this.#view.getBoundingClientRect();
-    const box = row.getBoundingClientRect();
-    if (box.left < view.left) this.#view.scrollLeft -= Math.ceil(view.left - box.left);
-    else if (box.right > view.right) this.#view.scrollLeft += Math.ceil(Math.min(box.right - view.right, box.left - view.left));
+  /** Turns every place over to its next coin, one after the other. */
+  #turn(): void {
+    if (this.#turning || this.#coins.length <= this.#places.length) return;
+    this.#page++;
+    if (isCalm()) {
+      this.#fill(false);
+      return;
+    }
+    this.#turning = true;
+    void Promise.all(this.#places.map((place, i) => this.#flip(place, i))).then(() => {
+      this.#turning = false;
+    });
   }
 
-  /**
-   * Enough runs that half the track covers the view, so no blank band ever scrolls through, and a duration
-   * from that half's width, so the speed stays the same. Small changes of width (a price that grew a digit)
-   * keep the duration, so the strip never jumps.
-   */
-  #fit(): void {
-    const width = this.#runs[0]?.list.offsetWidth ?? 0;
-    if (!width) return;
-    const half = Math.max(1, Math.ceil(this.#view.clientWidth / width));
-    this.#copies(2 * half);
+  async #flip(place: Place, i: number): Promise<void> {
+    const { root, front, back } = place;
+    const delay = i * STAGGER;
+    // Written when it is out of sight, so with the newest prices there are.
+    const next = (face: Face): void => {
+      if (this.#places[i] === place) this.#set(face, this.#coinAt(i), false);
+    };
+    try {
+      if (back) {
+        next(back);
+        const roll = [{ transform: 'translateZ(-22px)' }, { transform: 'translateZ(-22px) rotateX(-90deg)' }];
+        await root.animate(roll, { delay, duration: 600, easing: 'cubic-bezier(.5,0,.2,1)' }).finished;
+        next(front);
+      } else {
+        const turned = 'rotateX(90deg)';
+        await front.root.animate([{}, { transform: 'rotateX(-90deg)' }], { delay, duration: 160, easing: 'ease-in' }).finished;
+        next(front);
+        await front.root.animate([{ transform: turned }, {}], { duration: 210, easing: 'ease-out' }).finished;
+      }
+    } catch {
+      // The place was taken away while it turned: a new width, or another look.
+    }
+  }
+
+  /** Goes on turning, or rests: while it is out of sight, held, stopped, or asked for less motion. */
+  #rest(): void {
+    const move = this.#move();
+    const calm = isCalm();
+    clearTimeout(this.#timer);
+    this.#pause.hidden = move === 'still' || calm;
+    this.#next.hidden = move === 'scroll';
+    this.#pause.setAttribute('aria-label', this.#stopped ? 'Play' : 'Pause');
+    this.#sign.setAttribute('d', this.#stopped ? PLAY : PAUSE);
+    this.card.classList.toggle('cfh-held', this.#stopped || this.#held);
+    if (move !== 'turn' || !this.#visible || this.#stopped || this.#held || calm) return;
+    this.#timer = window.setTimeout(() => {
+      if (!document.hidden) this.#turn();
+      this.#rest();
+    }, STAND);
+  }
+
+  // ---------- the tape
+
+  /** Runs of the coins one after the other: enough that half of them cover the view, so no blank ever scrolls through. */
+  #loop(): void {
+    const track = this.#track;
+    if (!track) return;
+    this.#controls.hidden = false;
+    // Without motion the tape is scrolled by hand, so the keyboard has to reach it.
+    (track.parentElement ?? track).tabIndex = isCalm() ? 0 : -1;
+    this.#copies(track, 2);
+    const width = this.#runs[0]?.root.offsetWidth ?? 0;
+    if (!width || !this.#coins.length) return;
+    const half = Math.max(1, Math.ceil((track.parentElement?.clientWidth ?? 0) / width));
+    this.#copies(track, 2 * half);
     const shift = half * width;
+    // A price that grew a digit keeps the duration, so the tape never jumps.
     if (Math.abs(shift - this.#shift) > this.#shift / 10) {
       this.#shift = shift;
-      this.ownRules(`.cfh-track{animation-duration:${String(Math.max(1, Math.round(shift / SPEED)))}s}`);
+      this.ownRules(`.cfh-track{animation-duration:${Math.max(1, Math.round(shift / SPEED))}s}`);
     }
+  }
+
+  #copies(track: Element, count: number): void {
+    for (const { root } of this.#runs.splice(count)) root.remove();
+    while (this.#runs.length < count) {
+      const root = add(track, 'ul', 'cfh-places');
+      root.setAttribute('role', 'list');
+      // The copies only make the loop.
+      if (this.#runs.length) root.setAttribute('aria-hidden', 'true');
+      this.#runs.push({ root, faces: [] });
+    }
+    for (const { root, faces } of this.#runs) {
+      while (faces.length < this.#coins.length) faces.push(new Face(add(root, 'li', 'cfh-place')));
+      while (faces.length > this.#coins.length) {
+        faces.pop();
+        root.lastElementChild?.remove();
+      }
+    }
+    this.#fill(false);
   }
 }

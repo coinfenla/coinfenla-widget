@@ -1,56 +1,50 @@
 /**
- * <coinfenla-converter coin="bitcoin">: "1 BTC = $88,888.00", with an amount of the coin and its value,
- * both editable, and a currency picker. The maths happens here, from the price the server sends.
+ * <coinfenla-converter coin="bitcoin">: two numbers, an amount of the coin and what it is worth, both to type in, and the
+ * currency to pick. The maths happens here, from the price the server sends.
  */
-import type { Coins } from './api';
-import { add, coinView, type CoinView } from './dom';
-import { formatAmount, parseAmount } from './format';
+import type { Coin } from './api';
+import { CURRENCIES, formatAmount, parseAmount } from './format';
+import { add, write } from './parts';
 import { Widget } from './widget';
-
-const CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CNY', 'INR', 'AUD', 'CHF'];
 
 export class CoinfenlaConverter extends Widget {
   static override observedAttributes = [...Widget.observedAttributes, 'coin'];
 
-  readonly #view: CoinView;
-  readonly #sum: HTMLParagraphElement;
-  readonly #amountLabel: HTMLSpanElement;
-  readonly #valueLabel: HTMLSpanElement;
+  readonly #name: HTMLSpanElement;
   readonly #amount: HTMLInputElement;
   readonly #value: HTMLInputElement;
   readonly #currency: HTMLSelectElement;
-  /** The coin whose name and logo are showing: kept while another currency loads. */
-  #shown = '';
-  /** The field the visitor typed in last: the other one follows it. */
-  #typed: 'amount' | 'value' = 'amount';
-  #data: Coins | null = null;
   /** Shows a currency the picker doesn't list, such as currency="SEK", so picking any listed one is a change. */
   readonly #unlisted: HTMLOptionElement;
+  /** The field the visitor typed in last: the other one follows it. */
+  #typed: 'amount' | 'value' = 'amount';
+  #coin: Coin | null = null;
 
   constructor() {
-    super('cfh-conv', true);
-    this.#view = coinView(this.main, 'div', 'cfh-coin');
-    this.#sum = add(this.main, 'p', 'cfh-sum');
-    const form = add(this.main, 'div', 'cfh-form');
-    const field = (): [HTMLSpanElement, HTMLInputElement] => {
-      const label = add(form, 'label', 'cfh-field');
-      const text = add(label, 'span', 'cfh-lab');
+    super('cfh-conv', true, 240);
+    const pair = add(this.main, 'div', 'cfh-pair');
+    const field = (label: HTMLElement): HTMLInputElement => {
       const input = add(label, 'input', 'cfh-in');
       input.inputMode = 'decimal';
       input.autocomplete = 'off';
       input.spellcheck = false;
-      return [text, input];
+      return input;
     };
-    [this.#amountLabel, this.#amount] = field();
-    [this.#valueLabel, this.#value] = field();
+    const amount = add(pair, 'label');
+    this.#name = add(add(amount, 'span', 'cfh-lab'), 'span', 'cfh-cut');
+    this.#amount = field(amount);
     this.#amount.value = '1';
-    const pick = add(form, 'label', 'cfh-field');
-    add(pick, 'span', 'cfh-lab').textContent = 'Currency';
-    this.#currency = add(pick, 'select', 'cfh-in');
+    const equals = add(pair, 'span', 'cfh-is');
+    equals.textContent = '=';
+    equals.setAttribute('aria-hidden', 'true');
+    // Not a label round both: a tap on the picker must not go to the field under it.
+    const worth = add(pair, 'div');
+    this.#currency = add(add(worth, 'span', 'cfh-lab'), 'select');
+    this.#currency.setAttribute('aria-label', 'Currency');
     this.#unlisted = add(this.#currency, 'option');
     this.#unlisted.disabled = true;
     for (const code of CURRENCIES) add(this.#currency, 'option').textContent = code;
-    add(this.main, 'p', 'cfh-fine').textContent = 'For display, not a quote.';
+    this.#value = field(worth);
 
     this.#amount.addEventListener('input', () => {
       this.#typed = 'amount';
@@ -67,38 +61,30 @@ export class CoinfenlaConverter extends Widget {
     });
   }
 
-  protected paint(data: Coins | null): void {
-    this.#data = data;
-    const coin = data?.coins[0];
-    const slug = this.coin();
-    if (coin) {
-      this.#view.set(coin);
-      this.#shown = slug;
-    }
-    // Hidden only until there is a coin to show, so a change of currency never takes the focus away.
-    this.#view.root.hidden = this.#shown !== slug;
+  protected override paint(coins: Coin[] | null): void {
+    this.#coin = coins?.[0] ?? null;
+    const coin = this.#coin;
+    // While another currency loads, the coin's name stays.
+    if (coin) write(this.#name, coin.name);
+    const name = this.#name.textContent || 'coin';
     this.card.setAttribute('aria-label', coin ? `${coin.name} converter` : 'CoinFenla converter');
-    this.#sum.textContent = coin ? `1 ${coin.symbol || coin.name} = ${coin.price}` : '';
-    this.#sum.hidden = !coin;
-    const asked = this.currency();
-    const listed = CURRENCIES.includes(asked);
-    this.#unlisted.textContent = listed ? '' : asked;
+    const code = coin?.currency ?? this.currency();
+    const listed = CURRENCIES.includes(code);
+    this.#unlisted.textContent = listed ? '' : code;
     this.#unlisted.hidden = listed;
-    this.#currency.value = asked;
-    this.#amountLabel.textContent = coin?.symbol ? `Amount (${coin.symbol})` : 'Amount';
-    this.#valueLabel.textContent = `Value (${data?.currency ?? asked})`;
+    this.#currency.value = code;
+    this.#amount.setAttribute('aria-label', `Amount of ${name}`);
+    this.#value.setAttribute('aria-label', `Worth in ${code}`);
     this.#follow();
   }
 
   /** Works out the field the visitor didn't type in last; it stays empty without a price or a number. */
   #follow(): void {
-    const price = this.#data?.coins[0]?.value;
-    const currency = this.#data?.currency ?? '';
-    const typed = parseAmount((this.#typed === 'amount' ? this.#amount : this.#value).value);
-    const other = this.#typed === 'amount' ? this.#value : this.#amount;
+    const coin = this.#coin;
+    const amount = this.#typed === 'amount';
+    const typed = parseAmount((amount ? this.#amount : this.#value).value);
+    const other = amount ? this.#value : this.#amount;
     other.value =
-      price && typed !== null
-        ? formatAmount(this.#typed === 'amount' ? typed * price : typed / price, currency, this.#typed === 'amount' ? 'money' : 'coin')
-        : '';
+      coin && typed !== null ? formatAmount(amount ? typed * coin.price : typed / coin.price, coin.currency, amount ? 'money' : 'coin') : '';
   }
 }

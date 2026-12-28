@@ -16,8 +16,8 @@ describe('the built file', () => {
     expect(first).toBe(`/*! coinfenla-widget ${version} | MIT | (c) 2026 Rudranx Digital Labs | github.com/coinfenla/coinfenla-widget */`);
   });
 
-  it('defines the four tags, and reads no --cfh- property (that prefix is for the classes inside the shadow root)', () => {
+  it('defines the four tags in one classic script, which any page can load with async', () => {
     for (const kind of ['price', 'list', 'ticker', 'converter']) expect(built).toContain(`"coinfenla-${kind}"`);
-    expect(built).not.toMatch(/--cfh-/);
+    expect(built).not.toMatch(/^(import|export)\b/m);
   });
 });

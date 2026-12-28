@@ -1,46 +1,34 @@
 /**
  * Talks to the widgets' endpoint, GET https://widgets.coinfenla.com/v1/coins. Every widget on the page goes
- * through here: coins asked for in the same tick with the same currency and line are merged into one call (at
+ * through here: coins asked for in the same tick with the same currency and details are merged into one call (at
  * most 20 per call), each coin is asked for at most once a minute, and answers are checked field by field so a
  * bad or newer response can never break the page it sits on. The endpoint sends numbers and codes only; the
- * text each coin shows is written here, once per answer (src/format.ts).
+ * text each coin shows is written by the widgets (src/format.ts, src/words.ts).
  */
-import { formatAmount, formatChange, formatDay } from './format';
+import { formatAmount, formatDay } from './format';
 
-/** CoinFenla's site: the coins' pages and the home page, where the links go. */
+/** CoinFenla's site, where the one link goes. */
 export const SITE = 'https://www.coinfenla.com';
-/**
- * The site's pages an answer may link to: on SITE, or on the site's former address, which the endpoint still names
- * until its own rename. Either is written as the same path on SITE.
- */
-const PAGES = new Set([SITE, 'https://www.coinfinhub.com']);
-/** The widgets' own host, which every request goes to. The api attribute replaces it, for development and tests. */
-export const API = 'https://widgets.coinfenla.com';
-/** Where the logos load from: this host serves the same logo folder as cdn.coinfinhub.com, which answers still name. */
-const CDN = 'https://cdn.coinfenla.com';
+/** The widgets' own host: prices, logos and the script itself, so a visitor's browser opens one connection. */
+export const HOST = 'https://widgets.coinfenla.com';
 
-/** One coin as a widget shows it, its text written from the answer's numbers. */
+type Trading = 'listed' | 'low' | 'stopped';
+
+/** One coin as a widget shows it, from the answer's fields; what isn't known is null. */
 export interface Coin {
   slug: string;
   name: string;
   symbol: string;
-  /** A logo under /coin-logos/ on cdn.coinfenla.com, or null for the lettered circle. */
+  /** A logo under /coin-logos/ on the widgets' host, or null for the lettered circle. */
   logo: string | null;
-  /** The price as shown, "$86,091.97". */
-  price: string;
-  /** The price as a number, for the converter's maths. */
-  value: number;
-  /** "+2.80%", "−1.34%" or "0.00%"; null when unknown or the coin stopped trading. */
-  change: string | null;
-  /** up, down or flat, as the change shows; null without a change. */
-  direction: string | null;
-  /** "Little trading", "No trades since 1 Oct 2026", or null. */
-  badge: string | null;
-  /**
-   * The coin's page on www.coinfenla.com: the answer's link when it is a page of the site (under either name), otherwise
-   * the one its slug makes when the slug is well-formed; null for neither, and the coin's row then links nowhere.
-   */
-  url: string | null;
+  price: number;
+  /** The currency the price is in. */
+  currency: string;
+  /** In percent; none for a coin that stopped trading. */
+  change: number | null;
+  trading: Trading;
+  /** When it stopped, "1 Oct 2026". */
+  stopped: string | null;
   /**
    * When CoinFenla read the price, on the browser's clock: the answer's updatedAt moved by how far the server's
    * clock (the answer's `now`) is from the browser's, so its age, Date.now() − updatedAt, is right on a visitor's
@@ -48,13 +36,16 @@ export interface Coin {
    */
   updatedAt: number | null;
   /** The 7-day line, oldest first, when asked for and sent. */
-  spark: number[] | null;
-}
-
-export interface Coins {
-  coins: Coin[];
-  /** The currency the prices are in. */
-  currency: string;
+  week: number[] | null;
+  /** The changes over a year, 30 days and 7 days, in percent, when asked for and known. */
+  longer: { year: number | null; month: number | null; week: number | null };
+  /** A dollar stablecoin. */
+  dollar: boolean;
+  /**
+   * Whether its move over 24 hours is a lot for it, from its own last year, as codes: the answer, how often it moves this far
+   * the same way ('' for a day that is hardly a move), and how many days that rests on (src/words.ts).
+   */
+  day: { answer: string; often: string; days: number } | null;
 }
 
 export interface Failure {
@@ -64,52 +55,62 @@ export interface Failure {
   retryAfter: number | null;
 }
 
-export type Answer = ({ ok: true } & Coins) | Failure;
+export type Answer = { ok: true; coins: Coin[] } | Failure;
 
-/** What a widget asks for: a coin by its slug, or a number N for CoinFenla's top N coins. */
-export type Want = string | number;
+/** A list by rank: the top N, or the N that rose or fell the most today. */
+export interface Rank {
+  show: 'top' | 'gainers' | 'losers';
+  count: number;
+}
 
-/** What one coin, or the ranked list, came back as. */
+/** What a widget asks for: a coin by its slug, or a list by rank. */
+export type Want = string | Rank;
+
+/** How a widget asks: where, in which currency, and what it shows of each coin. */
+export interface Ask {
+  base: string;
+  currency: string;
+  /** The 7-day line. */
+  week: boolean;
+  /** The longer changes and whether the day is a lot. */
+  detail: boolean;
+}
+
+/** What one coin, or one list, came back as. */
 type Unit = { ok: true; coins: Coin[] } | Failure;
 
 /** The site's slug pattern. Widgets check it before asking, so one bad slug can't fail other widgets' calls. */
 export const SLUG = /^(?=.{1,100}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
-/** Codes that mean the coin itself is wrong: the link goes home. */
-export const BAD_COIN = new Set(['invalid_coin', 'unknown_coin']);
 /** Codes about one coin rather than the call: a list leaves that coin out. */
-const ONE_COIN = new Set([...BAD_COIN, 'bad_response']);
+const ONE_COIN = new Set(['invalid_coin', 'unknown_coin', 'bad_response']);
 
 const MINUTE = 60_000;
 const TIMEOUT = 15_000;
 const LONGEST = 1_000;
-/** The most coins in one call, and the length of the ranked list every widget slices its top N from. */
-const PER_CALL = 20;
+/** The most coins in one call. */
+export const MOST = 20;
 const POINTS = 200;
 
-/** In-flight and recent answers by "base currency spark slug" ("" for the ranked list): the once-a-minute floor. */
+/** In-flight and recent answers by "base query-suffix kind unit": the once-a-minute floor. */
 const cache = new Map<string, { until: number; unit: Promise<Unit> }>();
-/** Units waiting for this tick's calls, by "base query-suffix". */
-const queue = new Map<string, [slug: string, settle: (unit: Unit) => void][]>();
-
-/** encodeURIComponent, minus its one throw: a lone surrogate becomes U+FFFD (no slug has one). */
-const encode = (value: string): string => encodeURIComponent(value.replace(/[\uD800-\uDFFF]/g, '�'));
-
-/** The coin's page, built from the slug: the link's fallback. */
-export const coinLink = (slug: string): string => `${SITE}/price/${encode(slug)}`;
+/** One widget's coin or list on its way, and where its answer goes. */
+type Asked = [want: Want, settle: (unit: Unit) => void];
+/** What waits for this tick's calls, by "base query-suffix kind": the kind of list, or none for coins by their slugs. */
+const queue = new Map<string, Asked[]>();
 
 /**
- * Coins for one widget. Each slug, and the ranked list, comes from the cache while it is held, otherwise
- * from a call made at the end of this tick (a microtask) together with every other widget's. Every ranked
- * list is the top 20, asked once and cut to each widget's N.
+ * Coins for one widget, whose slugs are well-formed (SLUG). Each of them, and each list, comes from the cache while it is
+ * held, otherwise from a call made at the end of this tick (a microtask) together with every other widget's.
  */
-export function getCoins(base: string, currency: string, spark: boolean, wants: Want[]): Promise<Answer> {
+export function getCoins({ base, currency, week, detail }: Ask, wants: Want[]): Promise<Answer> {
   const now = performance.now();
   for (const [key, entry] of cache) if (now >= entry.until) cache.delete(key);
-  const group = `${base} &currency=${encode(currency)}${spark ? '&spark=7d' : ''}`;
+  const suffix = `&${new URLSearchParams({ currency }).toString()}${week ? '&spark=7d' : ''}${detail ? '&detail=1' : ''}`;
   return Promise.all(
     wants.map((want) => {
-      const slug = typeof want === 'number' ? '' : want;
-      const key = `${group} ${slug}`;
+      const [kind, unit] = typeof want === 'string' ? ['', want] : [want.show, want.count];
+      const line = `${base} ${suffix} ${kind}`;
+      const key = `${line} ${unit}`;
       let entry = cache.get(key);
       if (!entry) {
         let settle: (unit: Unit) => void = () => undefined;
@@ -119,64 +120,43 @@ export function getCoins(base: string, currency: string, spark: boolean, wants: 
         });
         cache.set(key, (entry = held));
         if (!queue.size) queueMicrotask(flush);
-        const waiting = queue.get(group) ?? [];
-        queue.set(group, waiting);
-        waiting.push([slug, settle]);
+        const waiting = queue.get(line) ?? [];
+        queue.set(line, waiting);
+        waiting.push([want, settle]);
       }
-      return typeof want === 'number' ? entry.unit.then((unit) => (unit.ok ? { ...unit, coins: unit.coins.slice(0, want) } : unit)) : entry.unit;
+      return entry.unit;
     }),
-  ).then((results) => compose(results, currency));
+  ).then((results) => compose(results, typeof wants[0] !== 'string'));
 }
 
-/** Makes this tick's calls: slugs together, 20 at a time, and the ranked list on its own. */
+/** Makes this tick's calls: coins 20 at a time, and each kind of list once. */
 function flush(): void {
-  for (const [group, waiting] of queue) {
-    const slugs = waiting.filter(([slug]) => slug);
-    for (let at = 0; at < slugs.length; at += PER_CALL) void call(group, slugs.slice(at, at + PER_CALL));
-    const ranked = waiting.find(([slug]) => !slug);
-    if (ranked) void call(group, [ranked]);
-  }
+  for (const [line, waiting] of queue) for (let at = 0; at < waiting.length; at += MOST) void call(line, waiting.slice(at, at + MOST));
   queue.clear();
 }
 
-async function call(group: string, units: [string, (unit: Unit) => void][]): Promise<void> {
-  const [base = '', suffix = ''] = group.split(' ');
-  const ranked = !units[0]?.[0];
-  const query = ranked ? `top=${String(PER_CALL)}` : `ids=${units.map(([slug]) => encode(slug)).join(',')}`;
-  const currency = new URLSearchParams(suffix).get('currency') ?? '';
-  const answer = await request(`${base}/v1/coins?${query}${suffix}`, currency);
-  if (!answer.ok) {
-    for (const [, settle] of units) settle(answer);
-    return;
-  }
-  // Unreadable coins are left out of a ranked list; asked for by slug, the coin's own widget says so.
-  const coins = [...answer.coins.values()].filter((coin) => coin !== null);
-  if (ranked) {
-    // Each coin of the ranked list also answers for itself, within the same floor.
-    const now = performance.now();
-    for (const coin of coins) {
-      const key = `${group} ${coin.slug}`;
-      if (!((cache.get(key)?.until ?? 0) > now)) {
-        cache.set(key, { until: now + MINUTE, unit: Promise.resolve({ ok: true, coins: [coin] }) });
-      }
+/** One call for these coins, or for the list these widgets want, as long as the longest of them. */
+async function call(line: string, asked: Asked[]): Promise<void> {
+  const [base = '', suffix = '', kind = ''] = line.split(' ');
+  const units = asked.map(([want]) => (typeof want === 'string' ? want : want.count));
+  const what = kind ? `top=${Math.max(...(units as number[]))}${kind === 'top' ? '' : `&show=${kind}`}` : `ids=${units.join(',')}`;
+  const answer = await request(base, what + suffix);
+  // Unreadable coins are left out of a list; asked for by its slug, the coin's own widget says so.
+  const list = answer.ok ? [...answer.coins.values()].filter((coin) => coin !== null) : [];
+  for (const [want, settle] of asked) {
+    if (!answer.ok) {
+      settle(answer);
+      continue;
     }
-  }
-  for (const [slug, settle] of units) {
-    const coin = answer.coins.get(slug);
-    settle(
-      ranked
-        ? coins.length
-          ? { ok: true, coins }
-          : fail('bad_response')
-        : coin === null
-          ? fail('bad_response')
-          : { ok: true, coins: coin ? [coin] : [] },
-    );
+    const coin = typeof want === 'string' ? answer.coins.get(want) : undefined;
+    // No coin at all is an answer on a day when none rose, or none fell; for the ranking it is trouble.
+    const wrong = coin === null || (kind && !list.length && (kind === 'top' || answer.coins.size));
+    settle(wrong ? fail('bad_response') : { ok: true, coins: typeof want === 'string' ? (coin ? [coin] : []) : list.slice(0, want.count) });
   }
 }
 
 /** One widget's answer: a failure of a whole call wins; coins missing or unreadable are left out. */
-function compose(results: Unit[], currency: string): Answer {
+function compose(results: Unit[], list: boolean): Answer {
   const coins: Coin[] = [];
   let wrong: Failure | null = null;
   for (const result of results) {
@@ -188,7 +168,7 @@ function compose(results: Unit[], currency: string): Answer {
       return result;
     }
   }
-  return coins.length ? { ok: true, coins, currency } : (wrong ?? fail('unknown_coin'));
+  return coins.length || (list && !wrong) ? { ok: true, coins } : (wrong ?? fail('unknown_coin'));
 }
 
 /** How long an answer is reused: a minute for coins; a failure only as long as its retryAfter, if it has one. */
@@ -196,12 +176,13 @@ const hold = (unit: Unit): number => (unit.ok ? MINUTE : (unit.retryAfter ?? 0) 
 
 type Body = { ok: true; coins: Map<string, Coin | null> } | Failure;
 
-/** The answer to one call, its coins written for `currency`, the currency asked for. */
-async function request(url: string, currency: string): Promise<Body> {
+/** The answer to one call: its coins by slug, null for one that can't be read. */
+async function request(base: string, query: string): Promise<Body> {
+  const currency = new URLSearchParams(query).get('currency') ?? '';
   let response: Response;
   try {
     // A simple GET with no custom headers, so the browser never sends a CORS preflight.
-    response = await fetch(url, { credentials: 'omit', signal: AbortSignal.timeout(TIMEOUT) });
+    response = await fetch(`${base}/v1/coins?${query}`, { credentials: 'omit', signal: AbortSignal.timeout(TIMEOUT) });
   } catch {
     return fail('network');
   }
@@ -225,17 +206,16 @@ async function request(url: string, currency: string): Promise<Body> {
     return { ok: true, coins };
   }
   const error = record(b?.error);
-  const retryAfter = error?.retryAfter;
+  const retryAfter = number(error?.retryAfter);
   return {
     ok: false,
     code: text(error?.code) ?? 'unavailable',
     message: text(error?.message),
-    retryAfter:
-      typeof retryAfter === 'number' && retryAfter > 0 ? Math.min(86_400, Math.max(10, Math.ceil(retryAfter))) : null,
+    retryAfter: retryAfter !== null && retryAfter > 0 ? Math.min(86_400, Math.max(10, Math.ceil(retryAfter))) : null,
   };
 }
 
-const fail = (code: string): Failure => ({ ok: false, code, message: null, retryAfter: null });
+export const fail = (code: string, message: string | null = null): Failure => ({ ok: false, code, message, retryAfter: null });
 
 /**
  * How far the server's clock is ahead of the browser's, from the answer's `now` (the server's time when it made
@@ -247,78 +227,60 @@ function clockOffset(now: unknown): number {
 }
 
 /**
- * Reads one coin and writes its text. The name and a price above 0 are required; anything else may be missing,
- * and a value the widget doesn't know (a later trading state) is left out.
+ * Reads one coin. The name and a price above 0 in a currency that can be written are required; anything else may be
+ * missing, and a value the widget doesn't know (a later trading state) is left out.
  */
 function readCoin(item: unknown, slug: string, currency: string, offset: number): Coin | null {
   const c = record(item) ?? {};
   const name = text(c.name);
-  const value = isNumber(c.price) && c.price > 0 ? c.price : 0;
-  if (!name || !value) return null;
-  let price: string;
+  const price = number(c.price) ?? 0;
+  if (!name || price <= 0) return null;
   try {
-    price = formatAmount(value, currency, 'price');
+    formatAmount(price, currency, 'price');
   } catch {
     return null; // A currency code Intl can't write.
   }
   const updatedAt = typeof c.updatedAt === 'string' ? Date.parse(c.updatedAt) : NaN;
-  const line = Array.isArray(c.sparkline7d) ? (c.sparkline7d as unknown[]).filter(isNumber).slice(-POINTS) : [];
-  // A stopped coin has no 24h change, whatever the body says.
-  const stopped = c.trading === 'stopped';
-  const change = !stopped && isNumber(c.change24h) ? formatChange(c.change24h) : null;
-  const since = formatDay(c.stoppedAt);
+  const week = Array.isArray(c.sparkline7d) ? (c.sparkline7d as unknown[]).filter((point) => number(point) !== null).slice(-POINTS) : [];
+  const trading = c.trading === 'low' || c.trading === 'stopped' ? c.trading : 'listed';
+  const day = record(c.day);
+  const answer = text(day?.answer);
   return {
     slug,
     name,
     symbol: text(c.symbol) ?? '',
     logo: logoUrl(c.logo),
     price,
-    value,
-    change: change?.[0] ?? null,
-    direction: change?.[1] ?? null,
-    badge: c.trading === 'low' ? 'Little trading' : stopped ? (since ? `No trades since ${since}` : 'No trades') : null,
-    url: siteLink(c.url) ?? (SLUG.test(slug) ? coinLink(slug) : null),
+    currency,
+    // A stopped coin has no 24h change, whatever the body says.
+    change: trading === 'stopped' ? null : number(c.change24h),
+    trading,
+    stopped: formatDay(c.stoppedAt),
     updatedAt: Number.isNaN(updatedAt) ? null : updatedAt - offset,
-    spark: line.length > 1 ? line : null,
+    week: week.length > 1 ? (week as number[]) : null,
+    longer: { year: number(c.change1y), month: number(c.change30d), week: number(c.change7d) },
+    dollar: c.stablecoin === true,
+    day: answer ? { answer, often: text(day?.often) ?? '', days: number(day?.days) ?? 0 } : null,
   };
 }
 
-const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
-
-/** An absolute URL with no login part and no fragment; anything else is null. */
-function parse(value: unknown): URL | null {
+/**
+ * A logo under /coin-logos/ on any coinfenla.com host over https, its version query allowed ("?v=1"): loaded as the same
+ * path and query from the widgets' own host. Anything else is null.
+ */
+export function logoUrl(value: unknown): string | null {
+  let url: URL;
   try {
-    const url = new URL(typeof value === 'string' ? value : '');
-    return url.username || url.password || url.hash ? null : url;
+    url = new URL(typeof value === 'string' ? value : '');
   } catch {
     return null; // Not a URL at all.
   }
+  const ours = url.protocol === 'https:' && /(^|\.)coinfenla\.com$/.test(url.host) && !url.username && !url.password && !url.hash;
+  return ours && url.pathname.startsWith('/coin-logos/') ? HOST + url.pathname + url.search : null;
 }
 
-/**
- * Any page on https://www.coinfenla.com or https://www.coinfinhub.com, without a query, so coin pages can move
- * without breaking pinned embeds: written as the same path on https://www.coinfenla.com (a string, never resolved,
- * so a path such as "//elsewhere" stays on that host). Anything else is null.
- */
-export function siteLink(value: unknown): string | null {
-  const url = parse(value);
-  return url && PAGES.has(url.origin) && !url.search ? SITE + url.pathname : null;
-}
-
-/**
- * A logo under /coin-logos/ on https://coinfenla.com or https://coinfinhub.com or any of their subdomains (www, cdn,
- * a later image host), on the default port, its version query allowed ("?v=1"): loaded as the same path and query
- * on https://cdn.coinfenla.com, so a visitor's browser asks only coinfenla.com hosts. Anything else is null.
- */
-export function logoUrl(value: unknown): string | null {
-  const url = parse(value);
-  return url?.protocol === 'https:' &&
-    !url.port &&
-    /(?:^|\.)coin(?:fenla|finhub)\.com$/.test(url.hostname) &&
-    url.pathname.startsWith('/coin-logos/')
-    ? CDN + url.pathname + url.search
-    : null;
-}
+/** A number that is one, else null. */
+const number = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 
 function record(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : null;

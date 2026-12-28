@@ -18,8 +18,7 @@ const browser = {
 };
 
 export default defineConfig(
-  // test/fixtures/*.js: v1.0.0's build, kept byte for byte as released (the heights test's baseline).
-  { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'blob-report/', '_site/', 'test/fixtures/*.js'] },
+  { ignores: ['dist/', 'node_modules/', 'test-results/', 'playwright-report/', 'blob-report/', '_site/'] },
   js.configs.recommended,
   {
     files: ['**/*.ts'],
