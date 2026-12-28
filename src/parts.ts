@@ -207,7 +207,6 @@ export class Stops {
       write(stop.period, words);
       stop.moved.set(changeOf(change, 1));
     });
-    this.draw();
     return known.length > 0;
   }
 
@@ -218,10 +217,10 @@ export class Stops {
   }
 
   /** Draws the line at its present width; does nothing while it isn't on the page or nothing changed. */
-  draw(): void {
+  draw(afresh = false): void {
     const width = this.root.clientWidth;
     const key = `${width} ${this.#changes.join()}`;
-    if (!width || key === this.#drawn) return;
+    if (!width || (!afresh && key === this.#drawn)) return;
     this.#drawn = key;
     const heights = [...this.#changes, 0].map((change) => {
       // By ratio, so a halving falls as far as a doubling rises, and a coin that went up twenty times leaves its last week a slope.
@@ -272,20 +271,28 @@ export class Stops {
 export class Say {
   readonly root: HTMLParagraphElement;
   #line: Line = [];
+  /** The width it was last fitted for; none for a new line. */
+  #width = 0;
 
   constructor(parent: Node) {
     this.root = add(parent, 'p', 'cfh-say');
   }
 
   set(line: Line | null): void {
-    this.#line = line ?? [''];
-    this.fit();
+    const said = line ?? [''];
+    if (said.join() === this.#line.join()) return;
+    this.#line = said;
+    this.#width = 0;
+    write(this.root, said[0] ?? '');
   }
 
-  fit(): void {
+  fit(afresh = false): void {
+    const width = this.root.clientWidth;
+    if (!afresh && width === this.#width) return;
+    this.#width = width;
     for (const form of this.#line) {
       write(this.root, form);
-      if (this.root.scrollWidth <= this.root.clientWidth) return;
+      if (this.root.scrollWidth <= width) return;
     }
   }
 }

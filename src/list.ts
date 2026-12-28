@@ -75,9 +75,9 @@ class Row {
     this.#tell();
   }
 
-  fit(): void {
-    this.#more?.say.fit();
-    this.#more?.stops.draw();
+  fit(afresh = false): void {
+    this.#more?.say.fit(afresh);
+    this.#more?.stops.draw(afresh);
   }
 
   #toggle(): void {
@@ -106,6 +106,8 @@ class Row {
     const line = dayLine(this.#coin) ?? (past ? null : ['Nothing to compare with yet.']);
     say.root.hidden = this.#shape.hides('sentence') || !line;
     say.set(line);
+    // At once: a tap shows it now, and there is one coin to measure.
+    this.fit();
   }
 }
 
@@ -188,7 +190,7 @@ export class CoinfenlaList extends Widget {
     kept.after(...rows.slice(at + 1));
   }
 
-  protected override fit(): void {
-    for (const row of this.#rows.values()) row.fit();
+  protected override fit(afresh = false): void {
+    for (const row of this.#rows.values()) row.fit(afresh);
   }
 }

@@ -79,7 +79,16 @@ export abstract class Widget extends HTMLElement {
    */
   readonly #own = new CSSStyleSheet();
   readonly #rules = { width: '', look: '', kind: '' };
-  readonly #sizes: ResizeObserver;
+  /**
+   * Fits the widget when its size has changed, and after a paint (#refit): the browser calls it once it has laid the page out and
+   * before it draws, for every widget at once, so that measuring costs no layout of its own.
+   */
+  readonly #sizes = new ResizeObserver(() => {
+    this.fit();
+  });
+  readonly #frame: HTMLDivElement;
+  /** The page's font, as it was last fitted for. */
+  #font = '';
 
   #live = false;
   #key = '';
@@ -108,7 +117,7 @@ export abstract class Widget extends HTMLElement {
     this.#least = least;
     const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
     root.adoptedStyleSheets = [styleSheet(), this.#own];
-    const frame = add(add(root, 'div', 'cfh-fit'), 'div', 'cfh-frame');
+    const frame = (this.#frame = add(add(root, 'div', 'cfh-fit'), 'div', 'cfh-frame'));
     this.#probe = add(frame, 'span', 'cfh-probe');
     this.#probe.hidden = true;
     const card = (this.card = add(frame, 'div', `cfh-card ${kind}`));
@@ -124,10 +133,7 @@ export abstract class Widget extends HTMLElement {
     this.#credit = new Credit(this, this.#foot, () => {
       this.#feet();
     });
-    this.#sizes = new ResizeObserver(() => {
-      this.fit();
-    });
-    this.#sizes.observe(frame);
+    this.#refit();
   }
 
   /** What to ask for. By default the coin attribute's slug; nothing when it is missing. */
@@ -144,9 +150,18 @@ export abstract class Widget extends HTMLElement {
    * showed prices for the same settings in the same currency, so this is a refresh of them.
    */
   protected abstract paint(coins: Coin[] | null, again: boolean): void;
-  /** Fits what depends on the widget's width: after every change of its size and after every paint. */
-  protected fit(): void {
+  /**
+   * Fits what depends on the widget's width and font: after every change of its size and after every paint. `afresh`: the font is
+   * another one, so what was measured before no longer counts.
+   */
+  protected fit(_afresh = false): void {
     // Nothing, for a widget whose styles do it all.
+  }
+
+  /** Has the browser call `fit` before it next draws. */
+  #refit(): void {
+    this.#sizes.disconnect();
+    this.#sizes.observe(this.#frame);
   }
 
   /** The coin attribute, as a slug is written: trimmed, in lower case. */
@@ -188,10 +203,11 @@ export abstract class Widget extends HTMLElement {
   connectedCallback(): void {
     this.#live = true;
     this.#credit.connect();
-    this.#look();
-    // The first frame waits for the page's style sheets, the script doesn't: seen again right before it is drawn.
-    requestAnimationFrame(this.#again);
-    this.#forget = onChange(this.#again);
+    // Right before the first frame: that one waits for the page's style sheets, the script doesn't.
+    requestAnimationFrame(() => {
+      this.#look(false);
+    });
+    this.#forget = onChange(this.#look);
     observer ??= new IntersectionObserver(
       (entries) => {
         for (const entry of entries) watchers.get(entry.target)?.(entry.isIntersecting);
@@ -256,14 +272,9 @@ export abstract class Widget extends HTMLElement {
     this.#own.replaceSync(Object.values(this.#rules).join(''));
   }
 
-  /** The page may look otherwise: its colours, or its font, by which some parts are fitted. */
-  readonly #again = (): void => {
-    this.#look();
-    this.fit();
-  };
-
-  #look(): void {
-    const { tones, surface } = lookOf(this, (colour) => {
+  /** Takes the page's look as it is now. `fonts`: a font has come, so letters may be wider than they were. */
+  readonly #look = (fonts: boolean): void => {
+    const { tones, surface, font } = lookOf(this, (colour) => {
       // The shared sheet's first rule is the probe's: the browser reads the colour as it reads the page's.
       (styleSheet().cssRules[0] as CSSStyleRule).style.setProperty('color', `color-mix(in srgb,${colour},${colour})`);
       return getComputedStyle(this.#probe).color;
@@ -271,7 +282,11 @@ export abstract class Widget extends HTMLElement {
     this.#surface = surface;
     this.#boxed();
     this.#style('look', `.cfh-card{${tones}}`);
-  }
+    if (fonts || font !== this.#font) {
+      this.#font = font;
+      this.fit(true);
+    }
+  };
 
   #boxed(): void {
     const box = this.choice('box', ['outline', 'filled']);
@@ -287,7 +302,7 @@ export abstract class Widget extends HTMLElement {
   readonly #onBeat = (): void => {
     this.#due = 0;
     // Each beat says how old the prices are now, and sees the page's colours, also off screen or in a hidden tab.
-    this.#look();
+    this.#look(false);
     this.#age();
     this.#tick();
   };
@@ -430,6 +445,6 @@ export abstract class Widget extends HTMLElement {
     const again = !!shown && shown === this.#shown;
     this.#shown = shown;
     this.paint(coins, again);
-    this.fit();
+    this.#refit();
   }
 }

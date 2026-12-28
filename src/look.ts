@@ -95,6 +95,8 @@ export const TONES = ['ink', 'muted', 'line', 'surface-2', 'rail', 'up', 'down']
 export interface Look {
   tones: string;
   surface: boolean;
+  /** The font the page gives it, by its name. */
+  font: string;
 }
 
 /**
@@ -120,7 +122,7 @@ export function lookOf(host: HTMLElement, convert: (colour: string) => string): 
   const found = surface ?? groundOf(host, parts);
   const tones = found && (surface ?? contrast(text, found) >= LOST) ? onGround(text, found, !!ink) : onPicture(text);
   const font = self !== top && PLAIN.test(own.fontFamily) ? ';--cfh-font:system-ui,sans-serif' : '';
-  return { tones: TONES.map((name, i) => `--cfh-${name}:var(--coinfenla-${name},${tones[i] ?? ''})`).join(';') + font, surface: !!surface };
+  return { tones: TONES.map((name, i) => `--cfh-${name}:var(--coinfenla-${name},${tones[i] ?? ''})`).join(';') + font, surface: !!surface, font: own.fontFamily };
 }
 
 /** Every tone as pale as it may be and still be read on the ground. */
@@ -155,10 +157,12 @@ function onPicture(text: Rgb): string[] {
  * often there first; or it changes its theme, by a class or an attribute on its root or its body, and lets the colours run
  * over a moment. Every widget looks again at once, and once more when that is over.
  */
-const lookers = new Set<() => void>();
+const lookers = new Set<(fonts: boolean) => void>();
 const AGAIN = [60, 500];
 let pending = 0;
 let missed = false;
+/** A font has come since the last look. */
+let fonts = false;
 
 function lookAgain(): void {
   // A change while the last one is still looked at gets its own looks after that, so a page that changes something on its
@@ -169,7 +173,8 @@ function lookAgain(): void {
   for (const wait of AGAIN) {
     setTimeout(() => {
       pending--;
-      for (const look of lookers) look();
+      for (const look of lookers) look(fonts);
+      fonts &&= pending > 0;
       if (!pending && missed) lookAgain();
     }, wait);
   }
@@ -177,15 +182,18 @@ function lookAgain(): void {
 
 let watching: MutationObserver | undefined;
 
-/** Calls `look` whenever the page may look otherwise, until the returned function is called. */
-export function onChange(look: () => void): () => void {
+/** Calls `look` whenever the page may look otherwise (`fonts`: or its letters be wider), until the returned function is called. */
+export function onChange(look: (fonts: boolean) => void): () => void {
   if (!watching) {
     watching = new MutationObserver(lookAgain);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lookAgain);
-    document.fonts.addEventListener('loadingdone', lookAgain);
+    document.fonts.addEventListener('loadingdone', () => {
+      fonts = true;
+      lookAgain();
+    });
     // A style sheet's load event doesn't bubble, but it can be caught on its way down.
     document.addEventListener('load', ({ target }) => {
-      if (!(target instanceof HTMLImageElement)) lookAgain();
+      if (target instanceof HTMLLinkElement || target instanceof HTMLStyleElement) lookAgain();
     }, true);
   }
   // Again for each widget: a site that moves between its pages by itself may have put in a new body.

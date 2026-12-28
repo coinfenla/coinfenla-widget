@@ -14,9 +14,12 @@ import { rowNote } from './words';
 const STAND = 5_000;
 const STAGGER = 110;
 /** The narrowest place, the gap between two, and the most places. */
-const NARROW = 116;
+const NARROW = 104;
 const GAP = 12;
 const PLACES = 6;
+/** The room a button takes with the gap beside it, and what is left between the buttons and the places (src/styles.ts). */
+const BUTTON = 30;
+const EDGE = 8;
 /** From this price up a strip that is read in passing has no cents. */
 const PASSING = 1_000;
 /** How fast the tape runs, in pixels a second, however many coins and however wide the view. */
@@ -59,10 +62,11 @@ class Face {
     this.#moved.set(changeOf(coin.change), rowNote(coin));
   }
 
-  /** Whether the symbol had to give way, or the change sticks out of its place. */
-  isCut(): boolean {
-    return this.#symbol.scrollWidth > this.#symbol.clientWidth;
+  /** By how much the symbol had to give way. */
+  over(): number {
+    return this.#symbol.scrollWidth - this.#symbol.clientWidth;
   }
+  /** Whether the change sticks out of its place. */
   sticksOut(place: Element): boolean {
     return this.#moved.root.getBoundingClientRect().right > place.getBoundingClientRect().right;
   }
@@ -96,6 +100,8 @@ export class CoinfenlaTicker extends Widget {
   #visible = false;
   #turning = false;
   #timer = 0;
+  /** What the places were last arranged for. */
+  #arranged = '';
   /** The distance one loop of the tape covers, as its duration was last set for. */
   #shift = 0;
 
@@ -156,6 +162,7 @@ export class CoinfenlaTicker extends Widget {
       this.#places = [];
       this.#runs = [];
       this.#shift = 0;
+      this.#arranged = '';
       this.#track = move === 'scroll' ? add(add(this.main, 'div', 'cfh-tape'), 'div', 'cfh-track') : null;
       if (!this.#track) add(this.main, 'ul', 'cfh-places').setAttribute('role', 'list');
       this.#rest();
@@ -164,9 +171,9 @@ export class CoinfenlaTicker extends Widget {
     this.#fill(again);
   }
 
-  protected override fit(): void {
+  protected override fit(afresh = false): void {
     if (this.#track) this.#loop();
-    else this.#arrange();
+    else this.#arrange(afresh);
   }
 
   // ---------- the board: places that turn over
@@ -192,23 +199,36 @@ export class CoinfenlaTicker extends Widget {
   }
 
   /** As many places as have room with every price and symbol whole, in the site's own font. */
-  #arrange(): void {
+  #arrange(afresh: boolean): void {
     const list = this.main.firstElementChild;
     if (!list?.clientWidth) return;
-    // While there are no prices, the places stand as many as the width allows.
+    // The strip's whole width: the buttons go when every coin has a place, for there is nothing to turn then.
+    const buttons = [this.#pause, this.#next].filter((button) => !button.hidden).length * BUTTON + EDGE;
+    const width = list.clientWidth + (this.#controls.hidden ? 0 : buttons);
+    // Told by the length of its words, a strip whose prices only changed their digits is left as it is.
+    const key = (): string => `${width} ${buttons} ${this.#coins.length} ${this.main.textContent.length}`;
+    if (!afresh && key() === this.#arranged) return;
     const [first, ...others] = this.wants();
     const count = this.#coins.length || (typeof first === 'object' ? first.count : 1 + others.length);
-    const arrange = (buttons: boolean): boolean => {
-      this.#controls.hidden = !buttons;
-      let n = Math.max(1, Math.min(PLACES, count, Math.floor((list.clientWidth + GAP) / NARROW)));
-      this.#put(list, n);
-      while (n > 1 && this.#places.some(({ front }) => front.isCut())) this.#put(list, --n);
-      return n >= count;
-    };
-    // With a place for every coin there is nothing to turn, and the buttons' room is the coins'.
-    if (!arrange(false)) arrange(true);
     list.classList.remove('cfh-few');
-    list.classList.toggle('cfh-few', this.#places.some(({ root, front }) => front.sticksOut(root)));
+    let need = NARROW;
+    const places = (room: number): number => Math.max(1, Math.min(PLACES, count, Math.floor((room + GAP) / (need + GAP))));
+    const put = (): void => {
+      const n = places(width) < count ? places(width - buttons) : count;
+      this.#controls.hidden = n >= count;
+      this.#put(list, n);
+    };
+    put();
+    // While there are no prices, the places stand as many as the width allows.
+    if (this.#coins.length) {
+      const over = Math.max(...this.#places.map(({ front }) => front.over()));
+      if (over > 0) {
+        need = Math.max(need, (this.#places[0]?.root.clientWidth ?? 0) + over);
+        put();
+      }
+      list.classList.toggle('cfh-few', this.#places.some(({ root, front }) => front.sticksOut(root)));
+    }
+    this.#arranged = key();
   }
 
   #put(list: Element, count: number): void {

@@ -92,6 +92,23 @@ class FakeObserver {
     observed.delete(target);
   }
 }
+// ResizeObserver: calls once for each element it is given, as a browser does before it draws; happy-dom lays nothing out.
+class FakeSizes {
+  readonly #callback: () => void;
+  #on = false;
+  constructor(callback: () => void) {
+    this.#callback = callback;
+  }
+  observe(): void {
+    this.#on = true;
+    queueMicrotask(() => {
+      if (this.#on) this.#callback();
+    });
+  }
+  disconnect(): void {
+    this.#on = false;
+  }
+}
 /** Scrolls a widget on or off screen. */
 export const scroll = (element: Element, visible: boolean): void => observed.get(element)?.(visible);
 
@@ -113,6 +130,7 @@ export function useWidgetSetup(): void {
     // 30 s after the fixtures' updatedAt: their now.
     vi.setSystemTime(new Date('2026-10-06T10:55:31Z'));
     vi.stubGlobal('IntersectionObserver', FakeObserver);
+    vi.stubGlobal('ResizeObserver', FakeSizes);
     vi.spyOn(Math, 'random').mockReturnValue(0);
     screen.on = true;
     hidden = false;

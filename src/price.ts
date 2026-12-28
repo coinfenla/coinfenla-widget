@@ -57,9 +57,9 @@ export class CoinfenlaPrice extends Widget {
     stops?.set(coin);
   }
 
-  protected override fit(): void {
-    this.#parts?.say?.fit();
-    this.#parts?.stops?.draw();
+  protected override fit(afresh = false): void {
+    this.#parts?.say?.fit(afresh);
+    this.#parts?.stops?.draw(afresh);
   }
 
   #build(row: boolean): Parts {

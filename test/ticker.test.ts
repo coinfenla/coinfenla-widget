@@ -7,19 +7,26 @@ useWidgetSetup();
 const STAND = 5_000;
 const COINS = ['bitcoin', 'ethereum', 'tether', 'usdc', 'bnb'];
 
-/** How wide the strip's places are together, and whether a symbol has too little room; happy-dom lays nothing out. */
-let room = 260;
-let cut: (places: number) => boolean = () => false;
+/** How wide the strip is without its buttons, and the width at which a symbol is whole; happy-dom lays nothing out. */
+let room = 330;
+let whole = 0;
+const placesIn = (node: Element): number => node.closest('.cfh-places')?.children.length ?? 1;
+const place = (node: Element): number => (inner(node) - 12 * (placesIn(node) - 1)) / placesIn(node);
+/** What the buttons leave of it: 28 px each, 2 between them and 10 beside them. */
+function inner(node: Element): number {
+  const buttons = node.closest('.cfh-card')?.querySelector<HTMLElement>('.cfh-ctl');
+  return Math.max(1, room - (buttons?.hidden ? 0 : 68));
+}
 
 beforeEach(() => {
-  room = 260;
-  cut = () => false;
+  room = 330;
+  whole = 0;
   vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains('cfh-places') || this.classList.contains('cfh-tape') ? room : 40;
+    if (this.classList.contains('cfh-place')) return place(this);
+    return this.classList.contains('cfh-places') || this.classList.contains('cfh-tape') ? inner(this) : 40;
   });
   vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    const places = this.closest('.cfh-places')?.children.length ?? 0;
-    return this.classList.contains('cfh-cut') && cut(places) ? 41 : 40;
+    return this.classList.contains('cfh-cut') ? 40 + Math.max(0, whole - place(this)) : 40;
   });
   // Every turn is over at once.
   vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: Promise.resolve() }) as unknown as Animation);
@@ -58,9 +65,13 @@ describe('the board', () => {
 
   it('gives a place more room when a symbol would be cut', async () => {
     answers();
-    room = 500;
-    cut = (places) => places > 3;
-    expect(symbols(await ticker())).toHaveLength(3);
+    // Five places of 104 px would do, but for a symbol that needs 150.
+    room = 568;
+    expect(symbols(await ticker())).toHaveLength(5);
+    whole = 150;
+    const element = await ticker();
+    expect(symbols(element)).toHaveLength(3);
+    expect(shown(part(element, '.cfh-ctl'))).toBe(true);
   });
 
   it('has no buttons while every coin has its place, and one coin is enough', async () => {
@@ -190,9 +201,11 @@ describe('the tape', () => {
     const mock = answers();
     const element = await ticker({ move: 'scroll' });
     element.removeAttribute('move');
+    await settle();
     expect(parts(element, '.cfh-tape')).toHaveLength(0);
     expect(symbols(element)).toEqual(['BTC', 'ETH']);
     element.setAttribute('move', 'scroll');
+    await settle();
     expect(parts(element, '.cfh-places')).toHaveLength(2);
     expect(mock).toHaveBeenCalledTimes(1);
   });
