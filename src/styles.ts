@@ -149,7 +149,7 @@ export const css = /* css */ `
 }
 /* The page's own link, whatever its styles make of links, and the one a widget draws. */
 .cfh-link,
-::slotted(a) {
+::slotted(*) {
   all: unset !important;
   color: var(--cfh-ink) !important;
   font-weight: 600 !important;

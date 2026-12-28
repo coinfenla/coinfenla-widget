@@ -67,11 +67,20 @@ describe('the credit', () => {
   });
 
   it("isn't a link that leads anywhere else", async () => {
-    for (const href of ['https://example.com/', 'http://www.coinfenla.com/', 'https://coinfenla.com.example/', 'javascript:alert(1)']) {
+    for (const href of ['https://example.com/', 'https://coinfenla.com.example/', 'javascript:alert(1)']) {
       const [element] = await page(`<coinfenla-price coin="bitcoin">Data by <a href="${href}">CoinFenla</a></coinfenla-price>`);
       if (!element) throw new Error('no widget');
       expect(link(element).href, href).toBe('https://www.coinfenla.com/price/bitcoin');
     }
+  });
+
+  it('is found inside what an editor wrapped around it, and in an old address', async () => {
+    const [wrapped] = await page('<coinfenla-price coin="bitcoin"><p>Data by <b><a href="http://www.coinfenla.com/">CoinFenla</a></b></p></coinfenla-price>');
+    if (!wrapped) throw new Error('no widget');
+    expect(slots(wrapped)[1]?.assignedNodes()).toEqual([wrapped.querySelector('p')]);
+    // The paragraph has the words already.
+    expect(shown(slots(wrapped)[0] as Element)).toBe(false);
+    expect(parts(wrapped, 'a')).toHaveLength(0);
   });
 
   it('is found when it comes after the widget, and drawn when it goes', async () => {

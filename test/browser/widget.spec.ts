@@ -241,6 +241,62 @@ test("a widget has the page's own font and colours, and changes with the page's 
   await expect.poll(look).toEqual(day);
 });
 
+test("the page's own styles come after the script: not one frame shows the widget in the wrong colours", async ({ page }) => {
+  await page.route('**/late.css', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await route.fulfill({ contentType: 'text/css', body: 'body { background: #111; color: #eee }' });
+  });
+  await page.route('**/later.css', (route) => route.fulfill({ contentType: 'text/css', body: 'body { background: #fff; color: #222 }' }));
+  // The page's ground and the widget's text, frame by frame from the first one on.
+  await page.addInitScript(() => {
+    const frames = ((window as unknown as { cfhFrames: string[] }).cfhFrames = [] as string[]);
+    const look = (): void => {
+      // After every other callback of this frame, right before it is drawn.
+      requestAnimationFrame(look);
+      queueMicrotask(() => {
+        const card = document.querySelector('coinfenla-price')?.shadowRoot?.querySelector('.cfh-card');
+        if (card) frames.push(`${getComputedStyle(document.body).backgroundColor} ${getComputedStyle(card).color}`);
+      });
+    };
+    requestAnimationFrame(look);
+  });
+  await site(page, `<coinfenla-price coin="bitcoin" api="${API}">${LINK}</coinfenla-price>`, '', 'load', '<link rel="stylesheet" href="/late.css">');
+  await ready(page);
+  const frames = await page.evaluate(() => (window as unknown as { cfhFrames: string[] }).cfhFrames);
+  expect([...new Set(frames.slice(1))]).toEqual(['rgb(17, 17, 17) rgb(238, 238, 238)']);
+  // And a sheet that a page adds when it is long there.
+  await page.evaluate(() => {
+    const sheet = document.createElement('link');
+    sheet.rel = 'stylesheet';
+    sheet.href = '/later.css';
+    document.head.append(sheet);
+  });
+  await expect.poll(() => style(page.locator('coinfenla-price .cfh-card'), 'color')).toBe('rgb(34, 34, 34)');
+});
+
+test('a font that comes late gets the words that fit it', async ({ page }) => {
+  await site(page, `<div style="width: 300px"><coinfenla-price coin="bitcoin" api="${API}">${LINK}</coinfenla-price></div>`, 'main { font-family: Late, serif }');
+  await ready(page);
+  const say = page.locator('coinfenla-price .cfh-say');
+  await expect(say).toHaveText('A lot? Not really. About once a week.');
+  // A typewriter's, wide enough on every system that the sentence no longer fits.
+  await page.evaluate(() => {
+    const sheet = document.createElement('style');
+    sheet.textContent = '@font-face { font-family: Late; src: local("Courier New"), local("Liberation Mono"), local("DejaVu Sans Mono"), local("Menlo") }';
+    document.head.append(sheet);
+  });
+  await expect(say).toHaveText('A lot? Not really.');
+  expect(await say.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
+});
+
+test("the site's link is the credit also when an editor has wrapped it", async ({ page }) => {
+  await site(page, `<coinfenla-price coin="bitcoin" api="${API}"><p>Data by <strong><a href="http://www.coinfenla.com/price/bitcoin">CoinFenla</a></strong></p></coinfenla-price>`, 'p { margin: 40px }');
+  await ready(page);
+  expect(await links(page)).toEqual([{ href: 'http://www.coinfenla.com/price/bitcoin', rel: '', seen: true }]);
+  await expect(page.getByText('Data by CoinFenla')).toBeVisible();
+  expect((await box(page.locator('coinfenla-price'))).height).toBe(256);
+});
+
 test("a page's own colours, corners and font win", async ({ page }) => {
   const own: [property: string, value: string, selector: string, drawn: string][] = [
     ['--coinfenla-surface', 'rgb(255, 250, 240)', '.cfh-card', 'background-color'],

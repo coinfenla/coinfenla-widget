@@ -18,7 +18,9 @@ function settle(): void {
   }
 }
 
-const isOurs = (link: HTMLAnchorElement): boolean => link.protocol === 'https:' && /(^|\.)coinfenla\.com$/.test(link.host);
+/** A link to CoinFenla, or what a page's editor wrapped around it: a paragraph, bold letters. */
+const isOurs = (node: Node): node is Element =>
+  node instanceof HTMLAnchorElement ? /(^|\.)coinfenla\.com$/.test(node.host) : [...node.childNodes].some(isOurs);
 
 export class Credit {
   readonly #host: HTMLElement;
@@ -89,7 +91,7 @@ export class Credit {
   /** The page's own link, if its code has one; a link to anywhere else isn't the credit. */
   #find(): void {
     const nodes = [...this.#host.childNodes];
-    const link = nodes.find((node) => node instanceof HTMLAnchorElement && isOurs(node)) as HTMLAnchorElement | undefined;
+    const link = nodes.find(isOurs);
     linked.delete(this);
     plain.delete(this);
     if (link) {

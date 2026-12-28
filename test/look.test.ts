@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { contrast, lookOf, onTheme } from '../src/look';
+import { contrast, lookOf, onChange } from '../src/look';
 
 type Rgb = [number, number, number];
 
@@ -115,11 +115,31 @@ describe("a page's own colours", () => {
   });
 });
 
-describe('a page that changes its theme', () => {
+describe('a page that changes', () => {
+  it('is looked at again when a style sheet or a font has come, not for a picture', async () => {
+    vi.useFakeTimers();
+    const look = vi.fn();
+    const forget = onChange(look);
+    const loaded = async (tag: string) => {
+      const node = document.body.appendChild(document.createElement(tag));
+      // As a browser sends it: caught on the way down, never bubbling up.
+      node.dispatchEvent(new Event('load'));
+      await vi.advanceTimersByTimeAsync(1_000);
+      return look.mock.calls.length;
+    };
+    expect(await loaded('img')).toBe(0);
+    expect(await loaded('link')).toBe(2);
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(look).toHaveBeenCalledTimes(4);
+    forget();
+    vi.useRealTimers();
+  });
+
   it('is looked at again at once and once its colours have run over, however often it changes meanwhile', async () => {
     vi.useFakeTimers();
     const look = vi.fn();
-    const forget = onTheme(look);
+    const forget = onChange(look);
     const change = async (value: string, ms: number) => {
       document.documentElement.dataset.theme = value;
       await vi.advanceTimersByTimeAsync(ms);

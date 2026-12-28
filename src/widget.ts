@@ -6,7 +6,7 @@
 import { fail, getCoins, HOST, MOST, SITE, SLUG, type Ask, type Coin, type Failure, type Want } from './api';
 import { Credit } from './credit';
 import { ownCurrency } from './format';
-import { lookOf, onTheme } from './look';
+import { lookOf, onChange } from './look';
 import { add, write } from './parts';
 import { styleSheet } from './styles';
 import { emptyWords, failureWords } from './words';
@@ -186,9 +186,9 @@ export abstract class Widget extends HTMLElement {
     this.#live = true;
     this.#credit.connect();
     this.#look();
-    this.#forget = onTheme(() => {
-      this.#look();
-    });
+    // The first frame waits for the page's style sheets, the script doesn't: seen again right before it is drawn.
+    requestAnimationFrame(this.#again);
+    this.#forget = onChange(this.#again);
     observer ??= new IntersectionObserver(
       (entries) => {
         for (const entry of entries) watchers.get(entry.target)?.(entry.isIntersecting);
@@ -252,6 +252,12 @@ export abstract class Widget extends HTMLElement {
     this.#rules[part] = css;
     this.#own.replaceSync(Object.values(this.#rules).join(''));
   }
+
+  /** The page may look otherwise: its colours, or its font, by which some parts are fitted. */
+  readonly #again = (): void => {
+    this.#look();
+    this.fit();
+  };
 
   #look(): void {
     const { tones, surface } = lookOf(this, (colour) => {

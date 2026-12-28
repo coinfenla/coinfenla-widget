@@ -49,7 +49,7 @@ CI runs all of it on every push and pull request.
 | `npm run css:check` | Every `cfh-*` class in `src/styles.ts` is rendered and every rendered class is styled; every tone `src/look.ts` works out is used. |
 | `npm test` | Unit tests (Vitest + happy-dom), fed by the fixtures in `test/fixtures/`. |
 | `npm run build` | Builds `dist/coinfenla-widget.js` with esbuild. |
-| `npm run size` | The size budget: at most 16,384 bytes gzipped and 15,360 as Brotli for all four widgets. |
+| `npm run size` | The size budget: at most 15,360 bytes as Brotli, which every supported browser gets, for all four widgets. |
 | `npm run sri -- --check` | The code in `README.md` and `docs/code.js` loads this version from `widgets.coinfenla.com`, and every hash is `dist`'s. |
 
 ## `dist/` is committed

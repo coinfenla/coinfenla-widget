@@ -35,11 +35,11 @@ export function watchErrors(page: Page): string[] {
   return errors;
 }
 
-/** Someone's page, written whole as a site would send it, with the script in its head. */
-export async function site(page: Page, body: string, css = '', until: 'load' | 'commit' = 'load'): Promise<void> {
+/** Someone's page, written whole as a site would send it, with the script in its head (`head`: and what else stands there). */
+export async function site(page: Page, body: string, css = '', until: 'load' | 'commit' = 'load', head = ''): Promise<void> {
   const html =
     '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>A site</title>' +
-    `<link rel="icon" href="data:,"><style>body{margin:0;font:16px/1.5 Georgia,serif}${css}</style>` +
+    `<link rel="icon" href="data:,"><style>body{margin:0;font:16px/1.5 Georgia,serif}${css}</style>${head}` +
     `<script async src="/dist/coinfenla-widget.js"></script></head><body><main>${body}</main></body></html>`;
   const path = `/site/${Math.random().toString(36).slice(2)}.html`;
   await page.request.put(path, { data: html, headers: { 'content-type': 'text/html' } });

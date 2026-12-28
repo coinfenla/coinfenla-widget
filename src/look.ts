@@ -144,8 +144,9 @@ function onPicture(text: Rgb): string[] {
 }
 
 /*
- * A page that changes its theme does it by a class or an attribute on its root or its body, and often lets the colours
- * run over a moment: every widget looks again at once, and once more when that is over.
+ * A page can look otherwise from one moment to the next. Its style sheet or its font comes after the widget, whose script is
+ * often there first; or it changes its theme, by a class or an attribute on its root or its body, and lets the colours run
+ * over a moment. Every widget looks again at once, and once more when that is over.
  */
 const lookers = new Set<() => void>();
 const AGAIN = [60, 500];
@@ -169,13 +170,19 @@ function lookAgain(): void {
 
 let watching: MutationObserver | undefined;
 
-/** Calls `look` whenever the page may have changed its theme, until the returned function is called. */
-export function onTheme(look: () => void): () => void {
+/** Calls `look` whenever the page may look otherwise, until the returned function is called. */
+export function onChange(look: () => void): () => void {
   if (!watching) {
     watching = new MutationObserver(lookAgain);
-    for (const root of [document.documentElement, document.body]) watching.observe(root, { attributes: true });
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lookAgain);
+    document.fonts.addEventListener('loadingdone', lookAgain);
+    // A style sheet's load event doesn't bubble, but it can be caught on its way down.
+    document.addEventListener('load', ({ target }) => {
+      if (!(target instanceof HTMLImageElement)) lookAgain();
+    }, true);
   }
+  // Again for each widget: a site that moves between its pages by itself may have put in a new body.
+  for (const root of [document.documentElement, document.body]) watching.observe(root, { attributes: true });
   lookers.add(look);
   return () => {
     lookers.delete(look);
