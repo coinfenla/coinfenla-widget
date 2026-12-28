@@ -699,6 +699,34 @@ test('a price that changes takes its colour for a second, and nothing else on th
   expect(await price.getAttribute('class')).toBe('cfh-fig');
 });
 
+test('until the prices come each line has its bar where the words will stand, and nothing moves', async ({ page }) => {
+  const kinds: [html: string, lines: string, bars: number][] = [
+    ['<coinfenla-price coin="bitcoin"', '.cfh-title, .cfh-fig, .cfh-chg, .cfh-say, .cfh-stops', 5],
+    ['<coinfenla-price coin="bitcoin" size="row"', '.cfh-title, .cfh-p, .cfh-chg', 3],
+    ['<coinfenla-list top="3"', '.cfh-title, .cfh-p, .cfh-chg', 9],
+    ['<coinfenla-ticker top="10"', '.cfh-place:first-child :is(.cfh-p, .cfh-chg)', 2],
+    // A tape has nothing to run yet: it is a strip that stands.
+    ['<coinfenla-ticker top="10" move="scroll"', '.cfh-place:first-child :is(.cfh-p, .cfh-chg)', 2],
+    ['<coinfenla-converter coin="bitcoin"', '.cfh-lab .cfh-cut', 1],
+  ];
+  await page.setViewportSize({ width: 1000, height: 2000 });
+  await site(page, kinds.map(([html]) => `<p>${html} api="${API}/hang">${LINK}</${html.split(' ')[0]?.slice(1) ?? ''}></p>`).join(''));
+  await expect(page.locator(`:is(${TAGS}) .cfh-card[data-state="loading"]`)).toHaveCount(kinds.length);
+  const found = await page.locator(`:is(${TAGS})`).evaluateAll(
+    (all, lines) =>
+      all.map((widget, i) => {
+        const card = widget.shadowRoot?.querySelector('.cfh-card');
+        const bars = [...(card?.querySelectorAll(lines[i] ?? '') ?? [])].filter((line) => {
+          const bar = getComputedStyle(line, '::before');
+          return Number.parseFloat(bar.width) >= 60 && Number.parseFloat(bar.height) >= 3 && bar.backgroundColor !== 'rgba(0, 0, 0, 0)' && (line as HTMLElement).innerText.trim() === '';
+        });
+        return [bars.length, widget.shadowRoot?.getAnimations().length];
+      }),
+    kinds.map(([, lines]) => lines),
+  );
+  expect(found).toEqual(kinds.map(([, , bars]) => [bars, 0]));
+});
+
 test('fills its place in a block, a flex row or column, a grid and a table cell', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 5000 });
   const places: Record<string, string> = {

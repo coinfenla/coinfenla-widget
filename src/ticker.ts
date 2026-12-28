@@ -152,8 +152,10 @@ export class CoinfenlaTicker extends Widget {
 
   protected override paint(coins: Coin[] | null, again: boolean): void {
     this.#coins = coins ?? [];
-    const move = this.#move();
-    const blocks = move !== 'scroll' && this.choice('look', ['blocks']) === 'blocks';
+    // Until the first prices a tape is a strip that stands: there is nothing to run yet.
+    const asked = this.#move();
+    const move = asked === 'scroll' && !coins ? 'still' : asked;
+    const blocks = asked !== 'scroll' && this.choice('look', ['blocks']) === 'blocks';
     const built = `${move}${blocks ? ' blocks' : ''}`;
     if (built !== this.#built) {
       this.#built = built;

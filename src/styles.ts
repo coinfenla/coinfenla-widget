@@ -108,18 +108,36 @@ export const css = /* css */ `
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.cfh-card[data-state='loading'] :is(.cfh-chg, .cfh-stops, .cfh-ctl) {
+/* Until the prices come: a quiet bar on each line where words will stand, and the line with stops still flat. */
+.cfh-card[data-state='loading'] .cfh-ctl {
   visibility: hidden;
 }
-.cfh-card[data-state='loading'] :is(.cfh-logo, .cfh-title, .cfh-fig, .cfh-p) {
-  min-width: 24px;
-  border-radius: 14px;
-  background: var(--cfh-surface-2);
+.cfh-card[data-state='loading'] :is(.cfh-chg, .cfh-stops, .cfh-two > span) > :not(.cfh-p) {
+  display: none;
 }
-.cfh-card[data-state='loading'] :is(.cfh-title, .cfh-fig, .cfh-p)::before {
+.cfh-card[data-state='loading'] :is(.cfh-title, .cfh-fig, .cfh-p, .cfh-chg, .cfh-say, .cfh-stops, :where(.cfh-lab .cfh-cut))::before {
   content: '';
   display: inline-block;
-  width: 84px;
+  width: 68px;
+  height: 0.6em;
+  border-radius: 9px;
+}
+.cfh-card[data-state='loading'] .cfh-logo,
+.cfh-card[data-state='loading'] ::before {
+  background: var(--cfh-line);
+  opacity: 0.6;
+}
+.cfh-card[data-state='loading'] .cfh-fig::before {
+  width: 132px;
+}
+.cfh-card[data-state='loading'] .cfh-say::before {
+  width: 62%;
+}
+.cfh-card[data-state='loading'] .cfh-stops::before {
+  position: absolute;
+  top: 24px;
+  width: 88%;
+  height: 3px;
 }
 
 /* The foot: what there is to say about the prices' age on the left, the credit on the right. */
