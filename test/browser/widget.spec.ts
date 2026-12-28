@@ -91,7 +91,8 @@ for (const [width, row, ticker] of [
   [900, 46, 54],
 ] as const) {
   test(`each kind has one height, whatever the coin, the currency or the state: ${String(width)} px wide`, async ({ page }) => {
-    await page.setViewportSize({ width: 1000, height: 5000 });
+    // Tall enough that every widget is on screen: they only ask for prices there.
+    await page.setViewportSize({ width: 1000, height: 9000 });
     await page.goto('/blank.html');
     const heights = await page.evaluate(
       async ({ width, coins, api }) => {
@@ -125,6 +126,8 @@ for (const [width, row, ticker] of [
         const settled = (node: HTMLElement): boolean =>
           !!node.getAttribute('api')?.endsWith('hang') || node.shadowRoot?.querySelector<HTMLElement>('.cfh-card')?.dataset.state !== 'loading';
         for (let i = 0; i < 100 && !wanted.every(([, node]) => settled(node)); i++) await new Promise((resolve) => setTimeout(resolve, 100));
+        const waiting = wanted.filter(([, node]) => !settled(node)).length;
+        if (waiting) throw new Error(`${String(waiting)} widgets never got their prices`);
         const found: Record<string, number[]> = {};
         for (const [kind, node] of wanted) {
           const height = Math.round(node.getBoundingClientRect().height * 10) / 10;
@@ -431,6 +434,7 @@ test('the tape has no blank and one speed, however wide it is, and stops under t
   const speed = ({ track, seconds }: { track: number; seconds: number }): number => track / 2 / seconds;
   expect(Math.abs(speed(wide) - speed(narrow))).toBeLessThan(speed(narrow) / 5);
   const track = page.locator('coinfenla-ticker').first().locator('.cfh-track');
+  await page.mouse.move(10, 590);
   expect(await style(track, 'animation-play-state')).toBe('running');
   await page.locator('coinfenla-ticker').first().hover();
   expect(await style(track, 'animation-play-state')).toBe('paused');
