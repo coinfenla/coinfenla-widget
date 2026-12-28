@@ -49,7 +49,10 @@ export async function site(page: Page, body: string, css = '', until: 'load' | '
 /** Every widget has come on screen once and shows its prices (or what the test says). */
 export async function ready(page: Page, state = 'data'): Promise<void> {
   for (const widget of await page.locator(TAGS).all()) {
-    await widget.scrollIntoViewIfNeeded();
+    // Not scrollIntoViewIfNeeded, which first waits for each to stand still: slow, with fifty on a page.
+    await widget.evaluate((node) => {
+      node.scrollIntoView({ block: 'center' });
+    });
     await expect(widget.locator('.cfh-card')).toHaveAttribute('data-state', state);
   }
 }

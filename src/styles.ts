@@ -387,6 +387,7 @@ export const css = /* css */ `
 }
 .cfh-row .cfh-num {
   display: flex;
+  gap: 10px;
 }
 .cfh-row.cfh-box {
   min-height: 48px;
@@ -460,7 +461,8 @@ export const css = /* css */ `
 .cfh-num {
   display: grid;
   flex: none;
-  grid-template-columns: 122px 106px;
+  /* One under the other in every row; a wide font or a large figure may take more. */
+  grid-template-columns: minmax(122px, auto) minmax(106px, auto);
   align-items: baseline;
   gap: 10px;
   text-align: right;

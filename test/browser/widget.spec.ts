@@ -138,12 +138,12 @@ for (const [width, row, ticker] of [
   });
 }
 
-test('nothing sticks out, is cut off or is too small to tap, from 240 px up', async ({ page }) => {
-  await page.setViewportSize({ width: 1000, height: 4000 });
-  for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", monospace']) {
+for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", monospace']) {
+  test(`nothing sticks out, touches, is cut off or is too small to tap, from 240 px up, in ${font}`, async ({ page }) => {
+    await page.setViewportSize({ width: 1000, height: 4000 });
     await site(
       page,
-      [240, 300, 360, 520]
+      [240, 300, 360, 520, 640]
         .map(
           (width) =>
             `<div style="width: ${String(width)}px">` +
@@ -161,9 +161,12 @@ test('nothing sticks out, is cut off or is too small to tap, from 240 px up', as
         const root = host.shadowRoot;
         const frame = host.getBoundingClientRect();
         const say = (what: string, node: Element): void => void faults.push(`${host.tagName} ${String(frame.width)}: ${what} ${node.getAttribute('class') ?? ''} "${node.textContent}"`);
-        // One under the other, a price and its change end on one line.
-        const [price, change] = [...(root?.querySelectorAll('.cfh-num > *') ?? [])].map((node) => node.getBoundingClientRect());
-        if (price && change && change.top > price.top + 5 && Math.abs(price.right - change.right) > 1) faults.push(`${host.tagName} ${String(frame.width)}: the figures aren't in line`);
+        // Side by side a price and its change keep apart; one under the other they end on one line.
+        for (const [price, change] of [...(root?.querySelectorAll('.cfh-num') ?? [])].map((pair) => [...pair.children].map((node) => node.getBoundingClientRect()))) {
+          if (!price || !change?.width) continue;
+          const apart = change.top > price.top + 5 ? 1 - Math.abs(price.right - change.right) : change.left - price.right - 7;
+          if (apart < 0) faults.push(`${host.tagName} ${String(frame.width)}: a price and its change touch or aren't in line`);
+        }
         for (const node of root?.querySelectorAll<HTMLElement>('.cfh-card *') ?? []) {
           const at = node.getBoundingClientRect();
           if (!at.width || !node.checkVisibility({ visibilityProperty: true }) || node.closest('.cfh-tape, .cfh-full, .cfh-status')) continue;
@@ -175,9 +178,9 @@ test('nothing sticks out, is cut off or is too small to tap, from 240 px up', as
       }
       return faults;
     }, TAGS);
-    expect(wrong, font).toEqual([]);
-  }
-});
+    expect(wrong).toEqual([]);
+  });
+}
 
 test('the page never jumps: with the kept place, what follows a widget stands still from the first paint on', async ({ page }) => {
   let release: () => void = () => undefined;
