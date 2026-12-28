@@ -99,7 +99,7 @@ describe('<coinfenla-converter>', () => {
     const element = await converter({ coin: 'bitcoin', currency: 'EUR' });
     expect(select(element).value).toBe('USD');
     expect(fields(element)[1].value).toBe('86,091.97');
-    expect(noteText(element)).toBe('In US dollars: no EUR rate now');
+    expect(noteText(element)).toBe('In US dollars');
   });
 
   it('keeps its fields while loading and without prices', async () => {

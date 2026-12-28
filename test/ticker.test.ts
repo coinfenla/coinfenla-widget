@@ -7,7 +7,7 @@ useWidgetSetup();
 const STAND = 5_000;
 const COINS = ['bitcoin', 'ethereum', 'tether', 'usdc', 'bnb'];
 
-/** How wide the strip is without its buttons, and the width at which a symbol is whole; happy-dom lays nothing out. */
+/** How wide the strip is without its buttons, and what its widest coin needs, logo and all; happy-dom lays nothing out. */
 let room = 330;
 let whole = 0;
 const placesIn = (node: Element): number => node.closest('.cfh-places')?.children.length ?? 1;
@@ -25,9 +25,8 @@ beforeEach(() => {
     if (this.classList.contains('cfh-place')) return place(this);
     return this.classList.contains('cfh-places') || this.classList.contains('cfh-tape') ? inner(this) : 40;
   });
-  vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
-    return this.classList.contains('cfh-cut') ? 40 + Math.max(0, whole - place(this)) : 40;
-  });
+  // The coins' words are measured without their logo, and a pixel is added for the rounding.
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => Math.max(0, whole - 33));
   // Every turn is over at once.
   vi.spyOn(Element.prototype, 'animate').mockImplementation(() => ({ finished: Promise.resolve() }) as unknown as Animation);
 });
@@ -63,10 +62,10 @@ describe('the board', () => {
     expect(parts(wide, '.cfh-place')[4]?.querySelector('.cfh-p')?.textContent).toBe('$459.30');
   });
 
-  it('gives a place more room when a symbol would be cut', async () => {
+  it('gives its places the room that its widest coin needs', async () => {
     answers();
-    // Five places of 104 px would do, but for a symbol that needs 150.
-    room = 568;
+    // Five places of 120 px would do, but for a coin that needs 150.
+    room = 648;
     expect(symbols(await ticker())).toHaveLength(5);
     whole = 150;
     const element = await ticker();
@@ -130,6 +129,21 @@ describe('the board', () => {
     element.setAttribute('coins', COINS.join(','));
     await settle();
     expect(symbols(element)).toEqual(['BTC', 'ETH']);
+  });
+
+  it('stays on its page also when it counts its places anew', async () => {
+    // Room for two by the narrowest place, for one by the coins; Ethereum's price is a letter shorter than Bitcoin's.
+    whole = 150;
+    answers();
+    const element = await ticker();
+    expect(symbols(element)).toEqual(['BTC']);
+    button(element, PAUSE).click();
+    button(element, NEXT).click();
+    await settle();
+    expect(symbols(element)).toEqual(['ETH']);
+    await wait(60_000);
+    await settle();
+    expect(symbols(element)).toEqual(['ETH']);
   });
 
   it('turns each place as a block with look="blocks", its next face hidden from screen readers', async () => {

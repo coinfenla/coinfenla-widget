@@ -295,6 +295,114 @@ test('a font that comes late gets the words that fit it', async ({ page }) => {
   expect(await say.evaluate((node) => node.scrollWidth <= node.clientWidth)).toBe(true);
 });
 
+// The browser puts its "…" as soon as the letters are wider than their box, by however little; scrollWidth is in whole pixels.
+const over = (node: Element): number => {
+  const words = new Range();
+  words.selectNodeContents(node);
+  return words.getBoundingClientRect().width - node.getBoundingClientRect().width;
+};
+/** Many places of different widths, one on top of the other, so that all are on screen at once. */
+const STACK = 'main > div { position: absolute; top: 0; left: 0 }';
+async function stack(page: Page, places: string[]): Promise<void> {
+  await site(page, places.join(''), STACK);
+  await page.addScriptTag({ content: `window.over = ${String(over)}` });
+  await page.waitForFunction((tags) => [...document.querySelectorAll(tags)].every((node) => node.shadowRoot?.querySelector('.cfh-card')?.getAttribute('data-state') === 'data'), TAGS);
+  // And measured, in the frame after.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
+}
+
+test('at no width is a sentence cut that has a shorter form, nor a symbol, to the fraction of a pixel', async ({ page }) => {
+  const widths = Array.from({ length: 160 }, (_, i) => 240 + i * 2.87);
+  await stack(page, widths.map((width) => `<div style="width: ${width}px"><coinfenla-price coin="bitcoin" api="${API}"></coinfenla-price><coinfenla-ticker top="5" move="still" api="${API}"></coinfenla-ticker></div>`));
+  const { said, cut } = await page.evaluate(async () => {
+    const places = [...document.querySelectorAll<HTMLElement>('main > div')];
+    const all = (place: Element, selector: string): Element[] => [...place.children].flatMap((host) => [...(host.shadowRoot?.querySelectorAll(selector) ?? [])]);
+    const cut = places.flatMap((place) =>
+      all(place, '.cfh-say, .cfh-face .cfh-cut')
+        .filter((node) => node.checkVisibility() && over(node) > 0.05)
+        .map((node) => `${place.style.width}: "${node.textContent}" by ${over(node).toFixed(2)}`),
+    );
+    // And a hair narrower than each form of the sentence: its next one.
+    const place = places.at(-1);
+    const [say] = place ? all(place, '.cfh-say') : [];
+    const said = [say?.textContent];
+    for (let form = 0; place && say && form < 2; form++) {
+      place.style.width = `${say.getBoundingClientRect().width + over(say) - 0.3}px`;
+      await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
+      said.push(say.textContent);
+    }
+    return { said, cut };
+  });
+  expect(cut).toEqual([]);
+  expect(said).toEqual(['Is that a lot? Not really. It falls this much about once a week.', 'A lot? Not really. About once a week.', 'A lot? Not really.']);
+});
+
+test('a strip has as many places as every coin of it needs, with its "24h", also those that come when it turns', async ({ page }) => {
+  // Without motion a button changes the coins at once.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const fonts = ['Arial, sans-serif', 'Georgia, serif', 'Verdana, sans-serif'];
+  const widths = Array.from({ length: 20 }, (_, i) => 331 + i * 29.3);
+  const strip = (look: string): string => `<coinfenla-ticker coins="tether,usdc,xrp,starknet,bitcoin,wrapped-eeth" currency="INR" ${look} api="${API}"></coinfenla-ticker>`;
+  await stack(page, fonts.flatMap((font) => widths.map((width) => `<div style="width: ${width}px; font-family: ${font}">${strip('')}${strip('look="blocks"')}</div>`)));
+  const { cut, counts } = await page.evaluate(() => {
+    const cut: string[] = [];
+    const counts = new Set<number>();
+    for (const host of document.querySelectorAll('coinfenla-ticker')) {
+      const root = host.shadowRoot;
+      const places = root?.querySelectorAll('.cfh-place') ?? [];
+      counts.add(places.length);
+      for (let turned = 0; turned < 6; turned += places.length || 6) {
+        for (const place of places) {
+          const face = place.querySelector('.cfh-face');
+          const [symbol, price, change] = face?.querySelectorAll('.cfh-cut, .cfh-p, .cfh-chg') ?? [];
+          if (!face || !symbol || !price || !change) throw new Error('an empty place');
+          const out = price.getBoundingClientRect().right - face.getBoundingClientRect().right;
+          // With one place left only the symbol can give way: the logo says which coin it is, and the price stays whole.
+          if ((places.length > 1 && over(symbol) > 0.05) || out > 0.05 || over(change) > 0.05) cut.push(`${host.parentElement?.style.cssText ?? ''} ${String(places.length)} places: "${face.textContent}"`);
+        }
+        root?.querySelectorAll('button')[1]?.click();
+      }
+    }
+    return { cut, counts: [...counts].sort() };
+  });
+  expect(cut).toEqual([]);
+  expect(counts.length).toBeGreaterThan(3);
+});
+
+test('old prices or a missing rate take no room from the prices beside them', async ({ page }) => {
+  // The age note comes with prices over 3 minutes old; CHF has no rate here, so the prices come in dollars and say so.
+  const states = [`api="${API}"`, `api="${API}/old"`, `currency="CHF" api="${API}"`, `currency="CHF" api="${API}/old"`];
+  const widths = Array.from({ length: 20 }, (_, i) => 331 + i * 13.3);
+  const credit = `Data by ${LINK}`;
+  await stack(
+    page,
+    states.flatMap((state) => widths.map((width) => `<div style="width: ${width}px; font-family: Arial"><coinfenla-ticker top="5" ${state}>${credit}</coinfenla-ticker><coinfenla-price coin="ethereum" size="row" ${state}>${credit}</coinfenla-price></div>`)),
+  );
+  const { heights, notes, over } = await page.evaluate(() => {
+    const over: string[] = [];
+    const heights = new Set<string>();
+    const notes = new Set<string>();
+    for (const host of document.querySelectorAll('coinfenla-ticker, coinfenla-price')) {
+      const all = [...(host.shadowRoot?.querySelectorAll('.cfh-p, .cfh-fig, .cfh-chg, .cfh-ctl, .cfh-foot') ?? [])].filter((node) => node.checkVisibility());
+      const at = all.map((node) => node.getBoundingClientRect());
+      const width = Math.round(host.getBoundingClientRect().width);
+      heights.add(`${host.localName} ${String(host.localName.endsWith('price') && width <= 440)} ${String(host.getBoundingClientRect().height)}`);
+      notes.add(host.shadowRoot?.querySelector('.cfh-note')?.textContent ?? '');
+      at.forEach((a, i) => {
+        at.slice(i + 1).forEach((b, j) => {
+          // A hair of a rounding is no overlap.
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5) over.push(`${host.outerHTML.slice(0, 90)} ${width}: ${all[i]?.className ?? ''} on ${all[i + 1 + j]?.className ?? ''}`);
+        });
+      });
+    }
+    return { heights: [...heights].sort(), notes: [...notes].sort(), over };
+  });
+  expect(notes).toEqual(['', 'In US dollars', 'In US dollars · Updated 4 min ago', 'Updated 4 min ago']);
+  expect(over).toEqual([]);
+  // The strip and the row are as high as ever, so nothing on the page moves when a note comes.
+  expect(heights).toEqual(['coinfenla-price false 46', 'coinfenla-price true 72', 'coinfenla-ticker false 54']);
+});
+
 test("the site's link is the credit also when an editor has wrapped it", async ({ page }) => {
   await site(page, `<coinfenla-price coin="bitcoin" api="${API}"><p>Data by <strong><a href="http://www.coinfenla.com/price/bitcoin">CoinFenla</a></strong></p></coinfenla-price>`, 'p { margin: 40px }');
   await ready(page);

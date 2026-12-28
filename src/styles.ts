@@ -144,7 +144,7 @@ export const css = /* css */ `
 .cfh-foot {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0 12px;
   min-height: 24px;
   margin: 4px 0 0;
   color: var(--cfh-muted);
@@ -400,7 +400,10 @@ export const css = /* css */ `
   height: 24px;
   font-size: 12px;
 }
+/* In one line with the prices, what is said about their age stands under the credit: nothing gets narrower when they are old. */
 :is(.cfh-row, .cfh-ticker) .cfh-foot {
+  flex-direction: column-reverse;
+  align-items: end;
   margin: 0;
 }
 .cfh-row .cfh-num {
@@ -433,6 +436,10 @@ export const css = /* css */ `
   }
   .cfh-row .cfh-title {
     flex: 1;
+  }
+  .cfh-row .cfh-foot {
+    flex-direction: row;
+    align-items: center;
   }
   .cfh-row .cfh-status {
     inset: 0 0 26px;
@@ -575,7 +582,8 @@ a .cfh-more-mark {
 /* Ticker: 54 px, or 80 px where the credit goes under it */
 .cfh-ticker {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  /* A coin keeps the room it needs; what is said beside it gives way. */
+  grid-template-columns: minmax(120px, 1fr) auto minmax(0, auto);
   align-items: center;
   gap: 2px 10px;
   min-height: 54px;
@@ -622,8 +630,9 @@ a .cfh-more-mark {
   display: block;
   font-size: 13.5px;
 }
-.cfh-few .cfh-place .cfh-per {
-  display: none;
+.cfh-probe {
+  position: absolute;
+  visibility: hidden;
 }
 .cfh-ctl {
   display: flex;
@@ -661,7 +670,7 @@ a .cfh-more-mark {
 .cfh-blocks .cfh-place {
   transform: translateZ(-22px);
 }
-.cfh-blocks .cfh-face {
+.cfh-blocks .cfh-place > .cfh-face {
   position: absolute;
   inset: 0;
   padding: 0 10px;
@@ -670,7 +679,7 @@ a .cfh-more-mark {
   backface-visibility: hidden;
   transform: translateZ(22px);
 }
-.cfh-blocks .cfh-face + .cfh-face {
+.cfh-blocks .cfh-place > .cfh-face + .cfh-face {
   background: var(--cfh-line);
   transform: rotateX(90deg) translateZ(22px);
 }
@@ -711,6 +720,8 @@ a .cfh-more-mark {
     min-height: 54px;
   }
   .cfh-ticker .cfh-foot {
+    flex-direction: row;
+    align-items: center;
     grid-column: 1 / -1;
   }
   .cfh-ticker .cfh-status {

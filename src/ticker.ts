@@ -14,12 +14,15 @@ import { rowNote } from './words';
 const STAND = 5_000;
 const STAGGER = 110;
 /** The narrowest place, the gap between two, and the most places. */
-const NARROW = 104;
+const NARROW = 120;
 const GAP = 12;
 const PLACES = 6;
 /** The room a button takes with the gap beside it, and what is left between the buttons and the places (src/styles.ts). */
 const BUTTON = 30;
 const EDGE = 8;
+/** What a coin takes beside its words: its logo with the gap, and a block's own edges. */
+const LOGO = 32;
+const EDGES = 20;
 /** From this price up a strip that is read in passing has no cents. */
 const PASSING = 1_000;
 /** How fast the tape runs, in pixels a second, however many coins and however wide the view. */
@@ -31,18 +34,18 @@ const NEXT = 'M6 3.5 10.5 8 6 12.5';
 
 type Hides = (part: string) => boolean;
 
-/** One coin of the strip: its logo, its symbol and price, and under them its change. */
+/** One coin of the strip: its logo, its symbol and price, and under them its change; or only its words, to measure them. */
 class Face {
   readonly root: HTMLSpanElement;
-  readonly #logo: Logo;
+  readonly #logo: Logo | null;
   readonly #name: HTMLSpanElement;
   readonly #symbol: HTMLElement;
   readonly #price: Price;
   readonly #moved: Moved;
 
-  constructor(parent: Node) {
+  constructor(parent: Node, logo = true) {
     this.root = add(parent, 'span', 'cfh-face');
-    this.#logo = new Logo(this.root);
+    this.#logo = logo ? new Logo(this.root) : null;
     const two = add(this.root, 'span', 'cfh-two');
     const first = add(two, 'span');
     // The strip shows the symbol only; screen readers read the coin's name.
@@ -53,22 +56,15 @@ class Face {
   }
 
   set(coin: Coin, whole: number, hides: Hides, again: boolean): void {
-    this.#logo.root.hidden = hides('logo');
+    if (this.#logo) {
+      this.#logo.root.hidden = hides('logo');
+      this.#logo.set(coin);
+    }
     this.#moved.root.hidden = hides('change');
-    this.#logo.set(coin);
     write(this.#name, `${coin.name} `);
     write(this.#symbol, coin.symbol || coin.name);
     this.#price.set(coin, Math.min(whole, PASSING), again);
     this.#moved.set(changeOf(coin.change), rowNote(coin));
-  }
-
-  /** By how much the symbol had to give way. */
-  over(): number {
-    return this.#symbol.scrollWidth - this.#symbol.clientWidth;
-  }
-  /** Whether the change sticks out of its place. */
-  sticksOut(place: Element): boolean {
-    return this.#moved.root.getBoundingClientRect().right > place.getBoundingClientRect().right;
   }
 }
 
@@ -200,7 +196,7 @@ export class CoinfenlaTicker extends Widget {
     }
   }
 
-  /** As many places as have room with every price and symbol whole, in the site's own font. */
+  /** As many places as have room for every coin with all its words, in the site's own font: also for the coins that come later. */
   #arrange(afresh: boolean): void {
     const list = this.main.firstElementChild;
     if (!list?.clientWidth) return;
@@ -212,30 +208,20 @@ export class CoinfenlaTicker extends Widget {
     if (!afresh && key() === this.#arranged) return;
     const [first, ...others] = this.wants();
     const count = this.#coins.length || (typeof first === 'object' ? first.count : 1 + others.length);
-    list.classList.remove('cfh-few');
-    let need = NARROW;
+    // What the widest coin needs, of all that will stand there: written out of sight and measured at once.
+    const probe = add(this.main, 'div', 'cfh-probe');
+    for (const coin of this.#coins) this.#set(new Face(probe, false), coin, false);
+    const need = Math.max(NARROW, probe.offsetWidth + 1 + (this.hides('logo') ? 0 : LOGO) + (this.#built.endsWith('blocks') ? EDGES : 0));
+    probe.remove();
     const places = (room: number): number => Math.max(1, Math.min(PLACES, count, Math.floor((room + GAP) / (need + GAP))));
-    const put = (): void => {
-      const n = places(width) < count ? places(width - buttons) : count;
-      this.#controls.hidden = n >= count;
-      this.#put(list, n);
-    };
-    put();
-    // While there are no prices, the places stand as many as the width allows.
-    if (this.#coins.length) {
-      const over = Math.max(...this.#places.map(({ front }) => front.over()));
-      if (over > 0) {
-        need = Math.max(need, (this.#places[0]?.root.clientWidth ?? 0) + over);
-        put();
-      }
-      list.classList.toggle('cfh-few', this.#places.some(({ root, front }) => front.sticksOut(root)));
-    }
+    const n = places(width) < count ? places(width - buttons) : count;
+    this.#controls.hidden = n >= count;
+    this.#put(list, n);
     this.#arranged = key();
   }
 
   #put(list: Element, count: number): void {
     if (count === this.#places.length) return;
-    this.#page = 0;
     const blocks = this.#built.endsWith('blocks');
     for (const { root } of this.#places.splice(count)) root.remove();
     while (this.#places.length < count) {

@@ -18,7 +18,7 @@ test('the demo shows every widget and state, with no errors', async ({ page }) =
   await expect(state('Before the prices').locator('.cfh-card')).toHaveAttribute('data-state', 'loading');
   await expect(state('No prices right now').locator('.cfh-status')).toHaveText('Price unavailable right now.');
   await expect(state('a few minutes old').locator('.cfh-note')).toHaveText('Updated 4 min ago');
-  await expect(state('No rate').locator('.cfh-note')).toHaveText('In US dollars: no CHF rate now');
+  await expect(state('No rate').locator('.cfh-note')).toHaveText('In US dollars');
   await expect(state('hardly trades').locator('.cfh-say')).toHaveText('Little trading: the price may be off.');
   await expect(state('stopped trading').locator('.cfh-say')).toHaveText('No trades since 1 Oct 2026.');
   await expect(state('at a dollar').locator('.cfh-say')).toHaveText('Close to a dollar all week.');

@@ -10,6 +10,16 @@ const WAYS: Record<Way, [className: string, arrow: string]> = {
   flat: ['cfh-flat', '•'],
 };
 
+/**
+ * By how much an element's words reach past its box, to a fraction of a pixel: a browser puts its "…" from the first one on, where
+ * scrollWidth, in whole pixels, still says that they fit.
+ */
+function over(node: Element): number {
+  const words = new Range();
+  words.selectNodeContents(node);
+  return words.getBoundingClientRect().width - node.getBoundingClientRect().width;
+}
+
 export function add<K extends keyof HTMLElementTagNameMap>(parent: Node, tag: K, className = ''): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
@@ -292,7 +302,7 @@ export class Say {
     this.#width = width;
     for (const form of this.#line) {
       write(this.root, form);
-      if (this.root.scrollWidth <= width) return;
+      if (over(this.root) <= 0) return;
     }
   }
 }

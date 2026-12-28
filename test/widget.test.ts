@@ -542,7 +542,7 @@ describe('a currency without a rate', () => {
     expect(queries(mock)).toEqual(['ids=bitcoin&currency=INR&detail=1', 'ids=bitcoin&currency=USD&detail=1']);
     expect(state(element)).toBe('data');
     expect(figure(element)).toBe(BITCOIN.price);
-    expect(noteText(element)).toBe('In US dollars: no INR rate now');
+    expect(noteText(element)).toBe('In US dollars');
 
     inr = 'coins-inr';
     await wait(10 * MINUTE);

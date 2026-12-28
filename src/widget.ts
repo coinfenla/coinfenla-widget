@@ -412,7 +412,7 @@ export abstract class Widget extends HTMLElement {
     const last = newest(this.#coins);
     const age = last ? Date.now() - last : 0;
     const old = age > AGED ? `Updated ${age < HOUR ? `${Math.floor(age / MINUTE)} min` : `${Math.floor(age / HOUR)} h`} ago` : '';
-    const dollars = this.#coins && this.#usdFor ? `In US dollars: no ${this.#usdFor} rate now` : '';
+    const dollars = this.#coins && this.#usdFor ? 'In US dollars' : '';
     write(this.#note, [dollars, old].filter(Boolean).join(' · '));
     this.#note.hidden = !this.#note.textContent;
     this.#feet();
