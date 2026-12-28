@@ -84,7 +84,7 @@ Change an attribute while the page is open and the widget follows at once. `api=
 
 ## Your colours
 
-The widgets work every colour out from your page: the text has your page's colour, and everything else is as quiet as it can be and still be read, 4.6 to 1 at least. To choose for yourself, set any of these in your own CSS, on the element:
+The widgets work every colour out from your page: the text has your page's colour, and everything else is as quiet as it can be and still be read, 4.6 to 1 at least. When your page changes its theme by a class or an attribute on its `html` or `body`, they follow at once; any other change they see within a minute. To choose for yourself, set any of these in your own CSS, on the element:
 
 ```css
 coinfenla-price, coinfenla-ticker, coinfenla-list, coinfenla-converter {
@@ -179,13 +179,13 @@ The prices are for showing, not for trading. Any website may show them with the 
 `2.js` is always the latest version 2: fixes and additions reach your page without a change in your code. To stay on one exact file, name its version and its hash; the browser then refuses any other file, and you update by hand:
 
 ```html
-<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-WXVWBpa1U5Z/U1341DOi11yTb5QpC2EZ2rdYxCbL2zgH3aEZZCqMyMesZ8X+UqTp" crossorigin="anonymous"></script>
+<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-VBwQVZH//P0Yg4p6JZe/BJQ4oax37xVIZyiCUNivcc257OQAP6RdyOWYlheJV4iY" crossorigin="anonymous"></script>
 ```
 
 The same file is on jsDelivr, from this repository's release:
 
 ```html
-<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-WXVWBpa1U5Z/U1341DOi11yTb5QpC2EZ2rdYxCbL2zgH3aEZZCqMyMesZ8X+UqTp" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-VBwQVZH//P0Yg4p6JZe/BJQ4oax37xVIZyiCUNivcc257OQAP6RdyOWYlheJV4iY" crossorigin="anonymous"></script>
 ```
 
 Or copy `dist/coinfenla-widget.js` to your own site and load it from there. The code is yours to change under the MIT licence (`npm run build` makes your own file); the prices still come from `widgets.coinfenla.com`, with the credit beside them.

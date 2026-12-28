@@ -544,6 +544,7 @@ a .cfh-more-mark {
   }
   .cfh-row .cfh-num {
     flex-direction: column;
+    align-items: end;
     gap: 0;
   }
 }
