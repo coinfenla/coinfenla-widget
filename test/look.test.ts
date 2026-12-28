@@ -129,7 +129,7 @@ describe('a page that changes', () => {
     };
     expect(await loaded('img')).toBe(0);
     expect(await loaded('link')).toBe(2);
-    document.fonts.dispatchEvent(new Event('loadingdone'));
+    document.fonts.dispatchEvent(new Event('loading'));
     await vi.advanceTimersByTimeAsync(1_000);
     expect(look).toHaveBeenCalledTimes(4);
     forget();

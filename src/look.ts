@@ -187,10 +187,15 @@ export function onChange(look: (fonts: boolean) => void): () => void {
   if (!watching) {
     watching = new MutationObserver(lookAgain);
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', lookAgain);
-    document.fonts.addEventListener('loadingdone', () => {
-      fonts = true;
-      lookAgain();
-    });
+    // Safari says that a font begins to load, never that it has come (loadingdone). Its promise says it, as everyone's does.
+    const coming = (): void => {
+      void document.fonts.ready.then(() => {
+        fonts = true;
+        lookAgain();
+      });
+    };
+    document.fonts.addEventListener('loading', coming);
+    if (document.fonts.status === 'loading') coming();
     // A style sheet's load event doesn't bubble, but it can be caught on its way down.
     document.addEventListener('load', ({ target }) => {
       if (target instanceof HTMLLinkElement || target instanceof HTMLStyleElement) lookAgain();

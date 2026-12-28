@@ -733,9 +733,9 @@ a .cfh-more-mark {
   height: 40px;
   padding: 4px 0;
   border-bottom: 2px solid var(--cfh-muted);
-  font-size: 23px;
   font-weight: 700;
   letter-spacing: -0.01em;
+  text-overflow: ellipsis;
 }
 .cfh-lab select {
   height: 24px;

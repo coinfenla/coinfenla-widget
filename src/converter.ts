@@ -7,6 +7,9 @@ import { CURRENCIES, formatAmount, parseAmount } from './format';
 import { add, write } from './parts';
 import { Widget } from './widget';
 
+/** How large the two numbers are when they have the room, in px. */
+const LETTERS = 23;
+
 export class CoinfenlaConverter extends Widget {
   static override observedAttributes = [...Widget.observedAttributes, 'coin'];
 
@@ -46,14 +49,13 @@ export class CoinfenlaConverter extends Widget {
     for (const code of CURRENCIES) add(this.#currency, 'option').textContent = code;
     this.#value = field(worth);
 
-    this.#amount.addEventListener('input', () => {
-      this.#typed = 'amount';
-      this.#follow();
-    });
-    this.#value.addEventListener('input', () => {
-      this.#typed = 'value';
-      this.#follow();
-    });
+    for (const [input, typed] of [[this.#amount, 'amount'], [this.#value, 'value']] as const) {
+      input.addEventListener('input', () => {
+        this.#typed = typed;
+        this.#follow();
+        this.fit();
+      });
+    }
     // Another currency keeps the coin amount and asks for the price in it.
     this.#currency.addEventListener('change', () => {
       this.#typed = 'amount';
@@ -76,6 +78,16 @@ export class CoinfenlaConverter extends Widget {
     this.#amount.setAttribute('aria-label', `Amount of ${name}`);
     this.#value.setAttribute('aria-label', `Worth in ${code}`);
     this.#follow();
+  }
+
+  /** A long amount in a narrow place: both numbers get smaller until it is whole, never under 16 px, where an iPhone zooms in on a field. */
+  protected override fit(): void {
+    const fields = [this.#amount, this.#value];
+    const size = (px: number): void => {
+      for (const { style } of fields) style.fontSize = `${px}px`;
+    };
+    size(LETTERS);
+    size(Math.max(16, Math.floor(LETTERS * Math.min(...fields.map((field) => field.clientWidth / field.scrollWidth)))));
   }
 
   /** Works out the field the visitor didn't type in last; it stays empty without a price or a number. */

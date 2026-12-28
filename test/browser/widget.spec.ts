@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { API, box, calls, LINK, offline, ready, site, style, TAGS, unique, watchErrors } from './pages';
 
 // A 1×1 PNG, standing in for a logo from widgets.coinfenla.com.
@@ -173,9 +173,11 @@ for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", mon
         for (const node of root?.querySelectorAll<HTMLElement>('.cfh-card *') ?? []) {
           const at = node.getBoundingClientRect();
           if (!at.width || !node.checkVisibility({ visibilityProperty: true }) || node.closest('.cfh-tape, .cfh-full, .cfh-status')) continue;
-          if (at.right > frame.right + 0.6 || at.left < frame.left - 0.6) say('sticks out:', node);
+          // Firefox counts half a drawn line's thickness into its box, on every side.
+          const slack = node instanceof SVGElement ? 1.5 : 0.6;
+          if (at.right > frame.right + slack || at.left < frame.left - slack) say('sticks out:', node);
           // A coin's name may end in dots; a figure never.
-          if (node.matches('.cfh-p, .cfh-fig, .cfh-chg, .cfh-say, .cfh-sym, b') && node.scrollWidth > node.clientWidth + 1 && node.clientWidth && !node.matches('.cfh-title, .cfh-cut')) say('cut off:', node);
+          if (node.matches('.cfh-p, .cfh-fig, .cfh-chg, .cfh-say, .cfh-sym, .cfh-in, b') && node.scrollWidth > node.clientWidth + 1 && node.clientWidth && !node.matches('.cfh-title, .cfh-cut')) say('cut off:', node);
           if (node.matches('button, a, select, input') && at.height < 24) say('too small:', node);
         }
       }
@@ -515,6 +517,24 @@ test('the converter follows the field the visitor types in, and changes currency
   await expect(page.getByLabel('Worth in INR')).toHaveValue('45,49,323.94');
   await expect(picker).toBeFocused();
   await expect(page.locator('coinfenla-converter')).toHaveAttribute('currency', 'INR');
+});
+
+test('an amount too long for its place gets smaller until it is whole, but never so small that a phone zooms in', async ({ page }) => {
+  await site(page, `<div style="width: 240px"><coinfenla-converter coin="bitcoin" currency="INR" api="${API}">${LINK}</coinfenla-converter></div>`, 'body { font-family: Verdana, sans-serif }');
+  await ready(page);
+  const amount = page.getByLabel('Amount of Bitcoin');
+  const worth = page.getByLabel('Worth in INR');
+  const letters = async (field: Locator): Promise<number> => Number.parseFloat(await style(field, 'font-size'));
+  const whole = (): Promise<boolean> => worth.evaluate((node) => node.scrollWidth <= node.clientWidth);
+  await expect(worth).toHaveValue('45,49,323.94');
+  expect(await whole()).toBe(true);
+  expect(await letters(worth)).toBeLessThan(23);
+  expect(await letters(amount)).toBe(await letters(worth));
+  await amount.fill('0.001');
+  await expect(worth).toHaveValue('4,549.32');
+  expect([await whole(), await letters(worth)]).toEqual([true, 23]);
+  await amount.fill('1234567');
+  expect(await letters(worth)).toBe(16);
 });
 
 test("shows a coin's logo from the widgets' own host, and its first letter where there is none", async ({ page }) => {
