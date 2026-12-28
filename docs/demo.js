@@ -144,7 +144,12 @@ form.addEventListener('reset', () => {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
 });
-for (const control of [place, find('#cfh-demo-ground')]) control.addEventListener('input', stand);
+place.addEventListener('input', stand);
+find('#cfh-demo-ground').addEventListener('input', () => {
+  stand();
+  // Another page: a widget made on it, as on a site of that kind.
+  update();
+});
 
 find('#cfh-demo-copy').addEventListener('click', () => {
   const say = (words) => () => {

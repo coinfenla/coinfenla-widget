@@ -68,7 +68,7 @@ export class CoinfenlaConverter extends Widget {
     if (coin) write(this.#name, coin.name);
     const name = this.#name.textContent || 'coin';
     this.card.setAttribute('aria-label', `${coin?.name ?? 'CoinFenla'} converter`);
-    const code = coin?.currency ?? this.currency();
+    const code = coin?.currency ?? this.money();
     const listed = CURRENCIES.includes(code);
     this.#unlisted.textContent = listed ? '' : code;
     this.#unlisted.hidden = listed;

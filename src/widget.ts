@@ -57,6 +57,9 @@ const newest = (coins: Coin[] | null): number => Math.max(0, ...(coins ?? []).ma
 /** A list attribute: trimmed, lower case, no repeats, no blanks. */
 const words = (value: string | null): string[] => [...new Set((value ?? '').split(',').map((word) => word.trim().toLowerCase()))].filter(Boolean);
 
+/**
+ * An element must have no property of an attribute's name: Vue, React and others set such a property in place of the attribute.
+ */
 export abstract class Widget extends HTMLElement {
   static observedAttributes = ['api', 'box', 'currency', 'hide', 'width'];
 
@@ -129,7 +132,7 @@ export abstract class Widget extends HTMLElement {
 
   /** What to ask for. By default the coin attribute's slug; nothing when it is missing. */
   protected wants(): Want[] {
-    const coin = this.coin();
+    const coin = this.slug();
     return coin ? [coin] : [];
   }
   /** What to ask of each coin beside its price: nothing, unless the widget shows more. */
@@ -147,7 +150,7 @@ export abstract class Widget extends HTMLElement {
   }
 
   /** The coin attribute, as a slug is written: trimmed, in lower case. */
-  protected coin(): string {
+  protected slug(): string {
     return (this.getAttribute('coin') ?? '').trim().toLowerCase();
   }
 
@@ -167,7 +170,7 @@ export abstract class Widget extends HTMLElement {
   }
 
   /** The currency to show, upper case: the attribute's, the visitor's own for "auto", USD when there is none. */
-  protected currency(): string {
+  protected money(): string {
     const asked = (this.getAttribute('currency') ?? '').trim().toUpperCase();
     return asked === 'AUTO' ? ownCurrency() : asked || 'USD';
   }
@@ -296,7 +299,7 @@ export abstract class Widget extends HTMLElement {
 
   /** What the prices depend on, as the attributes say now. */
   #settings(): string {
-    return JSON.stringify([this.#ask(this.currency()), this.wants()]);
+    return JSON.stringify([this.#ask(this.money()), this.wants()]);
   }
 
   #restart(): void {
@@ -346,7 +349,7 @@ export abstract class Widget extends HTMLElement {
       );
       return;
     }
-    const currency = this.currency();
+    const currency = this.money();
     const generation = this.#generation;
     const usd = currency !== 'USD' && performance.now() < this.#usdUntil;
     this.#busy = true;
@@ -420,7 +423,7 @@ export abstract class Widget extends HTMLElement {
       coins ? (none === 'top' ? '' : emptyWords(none)) : failure ? failureWords(failure, this.#one) : `Loading price${this.#one ? '' : 's'}…`,
     );
     this.#age();
-    const coin = this.coin();
+    const coin = this.slug();
     this.#credit.to(`${SITE}/${this.#one && SLUG.test(coin) && failure?.code !== 'unknown_coin' ? `price/${coin}` : ''}`);
     // A refresh of the prices shown, not a first paint, another currency (the US-dollar fallback) or other settings.
     const shown = coins?.length ? `${this.#key} ${coins[0]?.currency ?? ''}` : '';

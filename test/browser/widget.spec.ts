@@ -734,6 +734,32 @@ test('fills a sandboxed frame, as Google Sites hosts it', async ({ page }) => {
   expect(await style(page.locator('main > coinfenla-price .cfh-card'), 'font-family')).not.toMatch(/system-ui/);
 });
 
+test('works in Vue, React and the like, which set a property where an element has one of that name', async ({ page }) => {
+  const errors = watchErrors(page);
+  await page.goto('/blank.html');
+  await page.waitForFunction(() => customElements.get('coinfenla-price'));
+  await page.evaluate((api) => {
+    const set = (tag: string, props: Record<string, string>): void => {
+      const node = document.createElement(tag) as unknown as Record<string, string> & HTMLElement;
+      for (const [name, value] of Object.entries({ ...props, api })) {
+        if (name in node) node[name] = value;
+        else node.setAttribute(name, value);
+      }
+      document.querySelector('main')?.append(node);
+    };
+    set('coinfenla-price', { coin: 'bitcoin', currency: 'INR', hide: 'logo', size: 'row', box: 'outline', width: '400' });
+    set('coinfenla-list', { coins: 'bitcoin,xrp', top: '2', show: 'gainers', tap: 'none', link: '/coins/{coin}' });
+    set('coinfenla-ticker', { top: '5', move: 'still', look: 'blocks', currency: 'USD' });
+    set('coinfenla-converter', { coin: 'ethereum', currency: 'USD' });
+  }, API);
+  await ready(page);
+  await expect(page.locator('coinfenla-price .cfh-title')).toHaveText('Bitcoin');
+  await expect(page.locator('coinfenla-price .cfh-p')).toHaveText('₹45,49,323.94');
+  await expect(page.locator('coinfenla-list a.cfh-item')).toHaveCount(2);
+  await expect(page.getByLabel('Amount of Ethereum')).toHaveValue('1');
+  expect(errors).toEqual([]);
+});
+
 test('a script that loads twice changes nothing', async ({ page }) => {
   const errors = watchErrors(page);
   await site(page, `<coinfenla-price coin="bitcoin" api="${API}">${LINK}</coinfenla-price>`);

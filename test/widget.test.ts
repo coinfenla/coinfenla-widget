@@ -670,6 +670,15 @@ describe('definition', () => {
     expect(names.map((name) => customElements.get(name))).toEqual(first);
   });
 
+  it('leaves the name of every attribute free: Vue and React set a property where there is one, not the attribute', () => {
+    for (const tag of ['coinfenla-price', 'coinfenla-ticker', 'coinfenla-list', 'coinfenla-converter']) {
+      const { observedAttributes = [] } = customElements.get(tag) as unknown as { observedAttributes?: string[] };
+      expect(observedAttributes.length, tag).toBeGreaterThan(5);
+      const element = document.createElement(tag);
+      expect(observedAttributes.filter((name) => name in element), tag).toEqual([]);
+    }
+  });
+
   it('adopts one shared stylesheet, and one of its own for its width and its colours', async () => {
     always('coins-usd');
     const api = freshBase();
