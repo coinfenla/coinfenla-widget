@@ -71,7 +71,7 @@ export class Logo {
 }
 
 /** "BABYDOGE" and "$0.0000000002128" need more room than "BTC" and "$48,547.99": a longer price is written smaller. */
-const sizeOf = (length: number, [small, smallest]: readonly [number, number]): string => (length > smallest ? 'xs' : length > small ? 's' : 'm');
+const sizeOf = (length: number, [small, smallest]: readonly [number, number]): string => (length > smallest ? 'xs' : length > small ? 's' : '');
 
 /**
  * A price. When a refresh changes it, it takes the up or down colour for about a second: colour only, so nothing moves, never
@@ -196,7 +196,8 @@ export class Stops {
     add(add(this.#list, 'li'), 'b').textContent = 'Now';
   }
 
-  set(coin: Coin): void {
+  /** Shows the coin's stops; whether it has any. */
+  set(coin: Coin): boolean {
     const known = PERIODS.flatMap(([words, key]) => (coin.longer[key] === null ? [] : [[words, coin.longer[key]] as const]));
     this.root.className = `cfh-stops ${WAYS[changeOf(coin.change)?.way ?? 'flat'][0]}${known.length ? '' : ' cfh-none'}`;
     this.#changes = known.map(([, change]) => change);
@@ -207,6 +208,7 @@ export class Stops {
       stop.moved.set(changeOf(change, 1));
     });
     this.draw();
+    return known.length > 0;
   }
 
   #add(): { item: HTMLLIElement; period: HTMLSpanElement; moved: Moved } {
@@ -258,11 +260,11 @@ export class Stops {
 
   /** The site's font may be a wide one: where two figures would touch, first the arrows go (the signs stay), then the figures shrink. */
   #near(): void {
-    const touch = (): boolean => this.#items.some(({ item, moved }) => moved.root.offsetWidth > item.clientWidth - 7);
-    this.root.classList.remove('cfh-near', 'cfh-nearer');
-    if (!touch()) return;
-    this.root.classList.add('cfh-near');
-    if (touch()) this.root.classList.add('cfh-nearer');
+    const { classList } = this.root;
+    classList.remove('cfh-near', 'cfh-nearer');
+    for (const step of ['cfh-near', 'cfh-nearer']) {
+      if (this.#items.some(({ item, moved }) => moved.root.offsetWidth > item.clientWidth - 7)) classList.add(step);
+    }
   }
 }
 

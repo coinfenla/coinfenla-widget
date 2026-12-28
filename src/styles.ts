@@ -22,7 +22,6 @@ export const css = /* css */ `
   color-scheme: inherit;
   font-family: inherit;
   -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
 }
 :host([hidden]),
 [hidden] {
@@ -383,7 +382,7 @@ export const css = /* css */ `
   height: 24px;
   font-size: 12px;
 }
-.cfh-row .cfh-foot {
+:is(.cfh-row, .cfh-ticker) .cfh-foot {
   margin: 0;
 }
 .cfh-row .cfh-num {
@@ -393,7 +392,7 @@ export const css = /* css */ `
   min-height: 48px;
   padding: 0 14px;
 }
-.cfh-row .cfh-status {
+:is(.cfh-row, .cfh-ticker) .cfh-status {
   inset: 0 140px 0 0;
 }
 @container cfh (max-width: 440px) {
@@ -500,6 +499,10 @@ a .cfh-more-mark {
 .cfh-more .cfh-say {
   margin-bottom: 8px;
 }
+/* In a list nothing has to keep its height. */
+.cfh-more .cfh-none {
+  display: none;
+}
 .cfh-bare .cfh-more {
   padding-left: 0;
 }
@@ -557,12 +560,6 @@ a .cfh-more-mark {
   gap: 2px 10px;
   min-height: 54px;
   border-block: 1px solid var(--cfh-line);
-}
-.cfh-ticker .cfh-foot {
-  margin: 0;
-}
-.cfh-ticker .cfh-status {
-  inset: 0 140px 0 0;
 }
 .cfh-places {
   display: grid;

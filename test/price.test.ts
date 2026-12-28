@@ -60,7 +60,7 @@ describe('the card', () => {
   it('writes a long price smaller, so it stays whole', async () => {
     answers();
     const element = await price({ coin: 'bitcoin' });
-    expect(part(element, '.cfh-fig').dataset.size).toBe('m');
+    expect(part(element, '.cfh-fig').dataset.size).toBe('');
     stubFetch(() => new Response(JSON.stringify({ currency: 'USD', coins: [{ slug: 'baby', name: 'Baby', price: 2.128e-10 }] })));
     const tiny = await price({ coin: 'baby' });
     expect(part(tiny, '.cfh-fig').textContent).toBe('$0.0000000002128');

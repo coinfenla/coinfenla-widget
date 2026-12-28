@@ -122,6 +122,29 @@ describe('a tap on a row', () => {
     expect(mock).toHaveBeenCalledTimes(1);
   });
 
+  it('opens a coin without a past with a word, not an empty space', async () => {
+    stubFetch(() => {
+      const body = fixture('coins-2-card') as { coins: Record<string, unknown>[] };
+      for (const field of ['change7d', 'change30d', 'change1y', 'day']) Reflect.deleteProperty(body.coins[0] ?? {}, field);
+      return new Response(JSON.stringify(body));
+    });
+    const element = await list({ coins: 'bitcoin' });
+    items(element)[0]?.click();
+    expect(part(element, '.cfh-more .cfh-say').textContent).toBe('Nothing to compare with yet.');
+    expect(shown(part(element, '.cfh-more .cfh-say'))).toBe(true);
+    expect(part(element, '.cfh-stops').classList).toContain('cfh-none');
+  });
+
+  it('does nothing when there is nothing to open', async () => {
+    const mock = answers();
+    const element = await list({ coins: 'bitcoin', hide: 'sentence,line' });
+    expect(items(element)[0]?.localName).toBe('div');
+    expect(queries(mock)).toEqual(['ids=bitcoin&currency=USD&spark=7d']);
+    element.setAttribute('hide', 'sentence');
+    await settle();
+    expect(items(element)[0]?.localName).toBe('button');
+  });
+
   it('leaves an open coin open through a refresh, with its new figures', async () => {
     let change = -2;
     stubFetch(() => {

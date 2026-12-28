@@ -281,19 +281,18 @@ describe('a 200 answer', () => {
     expect(ethereum?.week).toEqual(coinOf('coins-spark-inr', 'ethereum').sparkline7d);
   });
 
-  it('keeps only numbers from the line, at most 200 of them, and drops a line of one point', async () => {
+  it('keeps only numbers from the line, and drops a line of one point', async () => {
     stubFetch(() => {
       const body = fixture('coins-spark') as { coins: { slug: string; sparkline7d: unknown[] }[] };
       const [bitcoin] = body.coins;
       if (!bitcoin) throw new Error('no bitcoin');
       body.coins.push({ ...bitcoin, slug: 'ethereum', sparkline7d: [1, 'x', null] });
-      bitcoin.sparkline7d = Array.from({ length: 500 }, (_, i) => (i % 2 ? i : String(i)));
+      bitcoin.sparkline7d = [1, '2', 3, null, 5];
       return new Response(JSON.stringify(body));
     });
     const answer = await getCoins(ask(freshBase(), 'USD', { week: true }), ['bitcoin', 'ethereum']);
     if (!answer.ok) throw new Error('expected coins');
-    expect(answer.coins[0]?.week).toHaveLength(200);
-    expect(answer.coins[0]?.week?.every((n) => typeof n === 'number')).toBe(true);
+    expect(answer.coins[0]?.week).toEqual([1, 3, 5]);
     expect(answer.coins[1]?.week).toBeNull();
   });
 

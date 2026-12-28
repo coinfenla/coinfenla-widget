@@ -295,6 +295,18 @@ test('a coin opens where it stands, by touch or keyboard, and keeps the focus th
   expect(page.url()).toMatch(/\/site\/\w+\.html$/);
 });
 
+test('a coin without a past opens with a word, and no empty space', async ({ page }) => {
+  await site(page, `<coinfenla-list coins="quietcoin,flatcoin" api="${API}"></coinfenla-list>`);
+  await ready(page);
+  const opened = page.locator('coinfenla-list .cfh-more');
+  for (const [row, words] of [[0, 'Little trading: the price may be off.'], [1, 'Nothing to compare with yet.']] as const) {
+    await page.locator('coinfenla-list button').nth(row).click();
+    await expect(opened.nth(row)).toHaveText(words, { useInnerText: true });
+    // One line and the space under it.
+    expect((await box(opened.nth(row))).height).toBeLessThan(60);
+  }
+});
+
 test("a tap goes to the site's own page of the coin when it says where that is", async ({ page }) => {
   await site(page, `<coinfenla-list coins="bitcoin,wrapped-eeth" link="/coins/{coin}?from=widget" api="${API}"></coinfenla-list><coinfenla-list coins="bitcoin" link="javascript:alert(1)//{coin}" api="${API}"></coinfenla-list>`);
   await ready(page);

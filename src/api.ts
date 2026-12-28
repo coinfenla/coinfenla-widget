@@ -89,7 +89,6 @@ const TIMEOUT = 15_000;
 const LONGEST = 1_000;
 /** The most coins in one call. */
 export const MOST = 20;
-const POINTS = 200;
 
 /** In-flight and recent answers by "base query-suffix kind unit": the once-a-minute floor. */
 const cache = new Map<string, { until: number; unit: Promise<Unit> }>();
@@ -241,7 +240,7 @@ function readCoin(item: unknown, slug: string, currency: string, offset: number)
     return null; // A currency code Intl can't write.
   }
   const updatedAt = typeof c.updatedAt === 'string' ? Date.parse(c.updatedAt) : NaN;
-  const week = Array.isArray(c.sparkline7d) ? (c.sparkline7d as unknown[]).filter((point) => number(point) !== null).slice(-POINTS) : [];
+  const week = Array.isArray(c.sparkline7d) ? (c.sparkline7d as unknown[]).filter((point) => number(point) !== null) : [];
   const trading = c.trading === 'low' || c.trading === 'stopped' ? c.trading : 'listed';
   const day = record(c.day);
   const answer = text(day?.answer);

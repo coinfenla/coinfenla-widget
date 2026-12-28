@@ -99,11 +99,13 @@ class Row {
   /** What the opened part says, while it is open. */
   #tell(): void {
     if (!this.#more || this.#more.root.hidden || !this.#coin || !this.#shape) return;
-    this.#more.say.set(dayLine(this.#coin));
-    this.#more.say.root.hidden = this.#shape.hides('sentence') || !this.#more.say.root.textContent;
-    this.#more.stops.root.hidden = this.#shape.hides('line');
-    this.#more.stops.set(this.#coin);
-    this.fit();
+    const { say, stops } = this.#more;
+    stops.root.hidden = this.#shape.hides('line');
+    const past = stops.set(this.#coin);
+    // A coin so new that nothing is known of it but its price still answers a tap.
+    const line = dayLine(this.#coin) ?? (past ? null : ['Nothing to compare with yet.']);
+    say.root.hidden = this.#shape.hides('sentence') || !line;
+    say.set(line);
   }
 }
 
@@ -139,10 +141,10 @@ export class CoinfenlaList extends Widget {
     return { week: !this.hides('week'), detail: this.#does() === 'open' };
   }
 
-  /** What a tap does: link="…" wins over tap="none", and an address that isn't one opens the coin. */
+  /** What a tap does: link="…" wins over tap="none", an address that isn't one opens the coin, and with nothing to open it does nothing. */
   #does(): Tap {
     if (ownPage(this.getAttribute('link') ?? '')) return 'link';
-    return this.choice('tap', ['none']) || 'open';
+    return this.hides('sentence') && this.hides('line') ? 'none' : this.choice('tap', ['none']) || 'open';
   }
 
   protected override paint(coins: Coin[] | null, again: boolean): void {

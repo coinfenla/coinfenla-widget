@@ -45,7 +45,7 @@ export class CoinfenlaPrice extends Widget {
     if (say) say.root.hidden = this.hides('sentence');
     if (stops) stops.root.hidden = this.hides('line');
     const coin = coins?.[0];
-    this.card.setAttribute('aria-label', coin ? `${coin.name} price` : 'CoinFenla price');
+    this.card.setAttribute('aria-label', `${coin?.name ?? 'CoinFenla'} price`);
     if (!coin) return;
     logo.set(coin);
     write(title, coin.name);
