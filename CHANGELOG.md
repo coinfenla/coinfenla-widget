@@ -2,7 +2,7 @@
 
 All notable changes to the widgets. Versions follow [semantic versioning](https://semver.org/); each release is a git tag (`v1.0.0`) and a [GitHub release](https://github.com/coinfenla/coinfenla-widget/releases). Security fixes are marked **Security**.
 
-## 2.0.0 (unreleased)
+## 2.0.0 (2026-12-29)
 
 New widgets under the same names. Version 1 stays at its own address, unchanged; this one is `https://widgets.coinfenla.com/2.js`.
 
