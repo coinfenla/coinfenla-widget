@@ -65,7 +65,8 @@ class Disc {
     sway.setAttribute('aria-hidden', 'true');
     this.#body = add(sway, 'span', 'cfh-disc');
     for (let i = 0; i < LAYERS; i++) add(this.#body, 'i').style.transform = `translateZ(${i - (LAYERS - 1) / 2}px)`;
-    const [face, back] = ['cfh-heads', 'cfh-tails'].map((side) => {
+    // Its front last: where a browser has no depth to give, that is what lies on top
+    const [back, face] = ['cfh-tails', 'cfh-heads'].map((side) => {
       const root = add(this.#body, 'span', side);
       root.style.transform = `${side === 'cfh-tails' ? 'rotateY(180deg) ' : ''}translateZ(${(LAYERS + 1) / 2}px)`;
       return root;

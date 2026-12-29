@@ -81,11 +81,11 @@ test('a chart says its period in words, and the candle a visitor points at, by p
   await expect(say).toHaveText('Up 8.5% in 7 days.');
   await expect(widget.locator('.cfh-now .cfh-chg')).toHaveText('▲+8.46% 7d');
   await press(widget, 'Advanced');
-  await expect(say).toHaveText('Up 8.5% in 7 days. One candle is 2 hours, the line the average of ten.');
+  await expect(say).toHaveText('Up 8.5% in 7 days. Each candle covers 2 hours; the line is the average of the last ten.');
   await press(widget, 'ALL');
-  await expect(say).toHaveText('From $92.50 in Mar 2013 to $48,658 now. One candle is a month, the line the average of ten.');
+  await expect(say).toHaveText('From $92.50 in Mar 2013 to $48,658 now. Each candle covers a month; the line is the average of the last ten.');
   await press(widget, '1Y');
-  await expect(say).toHaveText('Down 44.7% in a year. One candle is 3 days, the line the average of ten.');
+  await expect(say).toHaveText('Down 44.7% in a year. Each candle covers 3 days; the line is the average of the last ten.');
   // The first candle of the year, then the last, then back out
   const plot = widget.locator('.cfh-plot');
   const at = await box(plot);
@@ -128,7 +128,7 @@ test('a chart without candles keeps its price and says so, and a young coin says
   await expect(none.locator('.cfh-now .cfh-chg')).toHaveText('▲+8.46% 7d');
   await expect(empty.locator('.cfh-say')).toHaveText('No chart of this coin yet.');
   await expect(empty.locator('.cfh-fig')).toHaveText('$48,658.04');
-  await expect(young.locator('.cfh-say')).toHaveText(/^Down \d+\.\d% since 29 Aug 2026\. One candle is 3 days/);
+  await expect(young.locator('.cfh-say')).toHaveText(/^Down \d+\.\d% since 29 Aug 2026\. Each candle covers 3 days/);
   await expect(young.locator('.cfh-now .cfh-chg')).toHaveText(/ since 29 Aug 2026$/);
 });
 

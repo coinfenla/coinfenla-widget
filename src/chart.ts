@@ -385,8 +385,8 @@ class Chart implements Drawing {
     if (!first || !second) return [this.#shown?.key === this.#asked ? 'No chart of this coin yet.' : ''];
     const ways = this.#said(coin, period, first);
     if (this.#settings.mode === 'simple') return ways;
-    const candle = `One candle is ${lasting(second[0] - first[0])}`;
-    return [`${ways[0] ?? ''} ${candle}, the line the average of ten.`, `${ways[0] ?? ''} ${candle}.`, ...ways];
+    const candle = `Each candle covers ${lasting(second[0] - first[0])}`;
+    return [`${ways[0] ?? ''} ${candle}; the line is the average of the last ten.`, ...ways.slice(0, 2).map((way) => `${way} ${candle}.`), ...ways];
   }
 
   #said(coin: Coin, period: Period, first: Candle): readonly string[] {
@@ -400,7 +400,13 @@ class Chart implements Drawing {
     const percent = this.#percent ?? 0;
     const over = this.#since || `in ${SPAN[period]}`;
     if (Math.abs(percent) < 0.5) return [this.#since ? `Hardly moved ${over}.` : `Back where it was ${SPAN[period]} ago.`, 'Hardly moved.'];
-    return [`${percent > 0 ? 'Up' : 'Down'} ${Math.abs(percent).toFixed(1)}% ${over}.`];
+    const said = `${percent > 0 ? 'Up' : 'Down'} ${Math.abs(percent).toFixed(1)}% ${over}`;
+    // What the figure beside the price doesn't say: where it stands now between the period's lowest and highest
+    const candles = this.#drawn?.candles ?? [];
+    const [low, high] = [Math.min(...candles.map((candle) => candle[3])), Math.max(...candles.map((candle) => candle[2]))];
+    const where = (coin.price - low) / (high - low);
+    const near = where > 0.92 ? 'highest' : where < 0.08 ? 'lowest' : '';
+    return near ? [`${said}, now close to its ${near}.`, `${said}.`] : [`${said}.`];
   }
 }
 
