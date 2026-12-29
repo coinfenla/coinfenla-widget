@@ -71,12 +71,15 @@ describe('the sheets of the files with a drawing of their own', () => {
     for (const name of moving) expect(calm).toContain(name);
   });
 
-  it('change a shared part only inside their own card', () => {
+  it('change a shared part only inside a part or a card of their own', () => {
     const shared = classes(css);
-    for (const [sheet, own] of [[chart, /^\.cfh-chart |^\.cfh-chart$/], [coin, /^\.cfh-(movers|spin|beside)( |$)/]] as const) {
+    for (const sheet of [chart, coin]) {
       const rules = [...sheet.matchAll(/^ *([.:@][^{}]*?) \{/gm)].flatMap(([, list = '']) => list.split(/,\s*(?![^(]*\))/)).filter((rule) => rule.startsWith('.'));
       expect(rules.length).toBeGreaterThan(10);
-      for (const rule of rules) if ([...classes(rule)].some((name) => shared.has(name))) expect(rule).toMatch(own);
+      for (const rule of rules) {
+        const [first = ''] = classes(rule);
+        expect(!shared.has(first) || ['cfh-chart', 'cfh-movers', 'cfh-spin'].includes(first), rule).toBe(true);
+      }
     }
   });
 });

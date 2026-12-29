@@ -55,6 +55,8 @@ export async function ready(page: Page, state = 'data'): Promise<void> {
     });
     await expect(widget.locator('.cfh-card')).toHaveAttribute('data-state', state);
   }
+  // And measured: its words are fitted with the next picture, which an engine without a graphics card draws slowly.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
 export const box = async (locator: Locator): Promise<{ x: number; y: number; width: number; height: number }> => {

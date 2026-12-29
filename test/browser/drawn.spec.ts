@@ -10,6 +10,8 @@ const chart = (attributes: string, api = API): string => `<coinfenla-chart ${att
 const drawnNow = (widget: Locator): Promise<void> => expect(widget.locator('.cfh-plot')).toHaveAttribute('aria-busy', 'false');
 const press = (widget: Locator, name: string): Promise<void> => widget.getByRole('button', { name, exact: true }).click();
 
+// Sizes are the same on any screen, and one pixel for one makes the largest pages here a quarter of the work.
+test.use({ deviceScaleFactor: 1 });
 test.beforeEach(({ page }) => offline(page));
 
 for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", monospace']) {
@@ -169,15 +171,16 @@ test("a file that isn't there comes from CoinFenla's own address; refused or cha
 });
 
 const FACES = 'coinfenla-movers, coinfenla-price';
-for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", monospace']) {
-  test(`the coins in 3D have one height whatever the coin and the width, and their words fit, in ${font}`, async ({ page }) => {
-    // Sixty of them on one page: they stand still
+const PLACES = [[240, 300, 330, 331], [400, 401, 440, 441], [520, 521, 700]];
+for (const [font, widths] of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", monospace'].flatMap((name) => PLACES.map((some) => [name, some] as const))) {
+  test(`the coins in 3D have one height whatever the coin, and their words fit, in ${font}, ${widths.join(', ')} px wide`, async ({ page }) => {
+    // Many of them on one page: they stand still
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 1000, height: 9000 });
     const coins = ['bitcoin', 'tinycoin', 'longcoin', 'quietcoin', 'haltcoin', 'tether'];
     await site(
       page,
-      [240, 300, 330, 331, 400, 401, 440, 441, 700]
+      widths
         .map((width) => `<div style="width: ${width}px"><coinfenla-movers api="${API}/old">Data by ${LINK}</coinfenla-movers>${coins.map((coin) => `<coinfenla-price coin="${coin}" size="coin" api="${API}">Data by ${LINK}</coinfenla-price>`).join('')}</div>`)
         .join(''),
       `body { font-family: ${font} }`,
