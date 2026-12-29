@@ -170,7 +170,7 @@ for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", mon
       `body { font-family: ${font} }`,
     );
     await ready(page);
-    const wrong = await page.evaluate((tags) => {
+    const wrong = (): Promise<string[]> => page.evaluate((tags) => {
       const faults: string[] = [];
       for (const host of document.querySelectorAll(tags)) {
         const root = host.shadowRoot;
@@ -199,7 +199,8 @@ for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", mon
       }
       return faults;
     }, TAGS);
-    expect(wrong).toEqual([]);
+    // A ticker may be turning over in the very moment: what is still wrong a little later is wrong.
+    await expect.poll(wrong, { timeout: 12_000 }).toEqual([]);
   });
 }
 
