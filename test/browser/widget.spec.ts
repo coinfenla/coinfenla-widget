@@ -645,7 +645,7 @@ test('the converter follows the field the visitor types in, and changes currency
 });
 
 test('an amount too long for its place gets smaller until it is whole, but never so small that a phone zooms in', async ({ page }) => {
-  await site(page, `<div style="width: 260px"><coinfenla-converter coin="bitcoin" currency="INR" api="${API}">${LINK}</coinfenla-converter></div>`, 'body { font-family: Verdana, sans-serif }');
+  await site(page, `<div style="width: 250px"><coinfenla-converter coin="bitcoin" currency="INR" api="${API}">${LINK}</coinfenla-converter></div>`, 'body { font-family: Verdana, sans-serif }');
   await ready(page);
   const amount = page.getByLabel('Amount of Bitcoin');
   const worth = page.getByLabel('Worth in INR');
