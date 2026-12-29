@@ -1,5 +1,6 @@
 /** The rules of the coins in 3D, in their own file with them. */
-const css = /* css */ `
+// The build minifies this template (scripts/build.mjs); keep it free of ${} so it stays plain CSS.
+export const css = /* css */ `
 .cfh-stage {
   position: relative;
   display: grid;
@@ -7,18 +8,19 @@ const css = /* css */ `
   width: calc(var(--size) + 14px);
   height: calc(var(--size) + 50px);
   margin: 0 auto;
+  perspective: 700px;
+}
+.cfh-turn {
+  position: absolute;
+  inset: 0;
   padding: 0;
   border: 0;
   border-radius: 12px;
   background: none;
-  color: inherit;
-  font: inherit;
   cursor: grab;
-  perspective: 700px;
   touch-action: pan-y;
-  user-select: none;
 }
-.cfh-stage:active {
+.cfh-turn:active {
   cursor: grabbing;
 }
 /* A standing coin sways, by the browser alone: no script at work, and nothing while it is off the screen */
@@ -43,7 +45,7 @@ const css = /* css */ `
   transform-style: preserve-3d;
   transition: transform 0.95s cubic-bezier(0.2, 0.75, 0.25, 1);
 }
-.cfh-held .cfh-disc {
+.cfh-grabbed .cfh-disc {
   transition: none;
 }
 .cfh-disc > * {
@@ -130,9 +132,6 @@ const css = /* css */ `
   border-radius: 50%;
   background: radial-gradient(closest-side, rgb(10 12 40 / 30%), transparent);
 }
-.cfh-fallen {
-  cursor: default;
-}
 .cfh-fallen .cfh-sway {
   transform: none;
   animation: none;
@@ -189,7 +188,7 @@ const css = /* css */ `
   white-space: nowrap;
 }
 .cfh-about strong {
-  font-size: 25px;
+  font-size: clamp(19px, 8cqi, 25px);
   font-weight: 700;
 }
 .cfh-hint {
@@ -218,6 +217,7 @@ const css = /* css */ `
 }
 .cfh-beside {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
 }
@@ -235,7 +235,10 @@ const css = /* css */ `
   font-size: 17px;
 }
 /* Where the credit has no room beside it, the hint takes a line of its own */
-@container cfh (max-width: 440px) {
+@container cfh (max-width: 520px) {
+  .cfh-day {
+    --size: clamp(92px, 27cqi, 126px);
+  }
   .cfh-hint {
     grid-column: 1 / -1;
     text-align: center;
@@ -253,6 +256,9 @@ const css = /* css */ `
   }
   .cfh-spin .cfh-fig[data-size='xs'] {
     font-size: clamp(12px, 4.8cqi, 16px);
+  }
+  .cfh-spin .cfh-say {
+    font-size: clamp(13px, 5.2cqi, 16px);
   }
 }
 @container cfh (max-width: 330px) {

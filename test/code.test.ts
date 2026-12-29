@@ -12,6 +12,10 @@ describe('the code a site pastes', () => {
     expect(code({ widget: 'ticker' })).toBe(
       '<coinfenla-ticker style="display:block;min-height:clamp(54px,(363px - 100vw)*99,80px)">Data by <a href="https://www.coinfenla.com/" target="_blank">CoinFenla</a></coinfenla-ticker>',
     );
+    expect(code({ widget: 'chart', coin: 'solana', mode: 'advanced' })).toBe(
+      '<coinfenla-chart coin="solana" mode="advanced" style="display:block;min-height:430px">Data by <a href="https://www.coinfenla.com/price/solana" target="_blank">CoinFenla</a></coinfenla-chart>',
+    );
+    expect(code({ widget: 'movers' })).toBe('<coinfenla-movers style="display:block;min-height:300px">Data by <a href="https://www.coinfenla.com/" target="_blank">CoinFenla</a></coinfenla-movers>');
   });
 
   it('names only what differs from the defaults, and nothing another kind of widget has', () => {
@@ -45,6 +49,10 @@ describe('the code a site pastes', () => {
     ]);
     expect(attributesOf({ widget: 'ticker', move: 'scroll', look: 'blocks', count: 10 })).toEqual([['move', 'scroll']]);
     expect(attributesOf({ widget: 'converter' })).toEqual([['coin', 'bitcoin']]);
+    expect(attributesOf({ widget: 'chart', coin: 'xrp', mode: 'simple', period: '24h', size: 'coin', count: 5 })).toEqual([['coin', 'xrp']]);
+    expect(attributesOf({ widget: 'chart', mode: 'advanced', period: '1y', currency: 'INR' })).toEqual([['coin', 'bitcoin'], ['mode', 'advanced'], ['period', '1y'], ['currency', 'INR']]);
+    expect(attributesOf({ widget: 'price', size: 'coin', mode: 'advanced', period: '7d' })).toEqual([['coin', 'bitcoin'], ['size', 'coin']]);
+    expect(attributesOf({ ...all, widget: 'movers' })).toEqual([['currency', 'auto'], ['hide', 'week,cents'], ['box', 'outline'], ['width', '320']]);
   });
 
   it("carries the site's own pages, colours and font, written so that no page breaks", () => {
@@ -59,5 +67,6 @@ describe('the code a site pastes', () => {
     expect(heightOf({ widget: 'list', count: 10, box: 'outline' })).toBe('598px');
     expect(heightOf({ widget: 'price', size: 'row', width: 300 })).toBe('72px');
     expect(heightOf({ widget: 'ticker', width: 600 })).toBe('54px');
+    expect([heightOf({ widget: 'chart' }), heightOf({ widget: 'chart', box: 'filled' }), heightOf({ widget: 'movers' }), heightOf({ widget: 'price', size: 'coin', hide: ['sentence'], box: 'outline' })]).toEqual(['430px', '456px', '300px', '228px']);
   });
 });

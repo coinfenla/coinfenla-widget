@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { css as chart } from '../src/chart-styles';
+import { css as coin } from '../src/coin-styles';
 import { lookOf } from '../src/look';
 import { css } from '../src/styles';
 
@@ -43,5 +45,38 @@ describe('the stylesheet', () => {
 
   it('asks for nothing outside: no font, no picture', () => {
     expect(css).not.toMatch(/@import|@font-face|url\(/);
+  });
+});
+
+describe('the sheets of the files with a drawing of their own', () => {
+  const classes = (sheet: string): Set<string> => new Set([...sheet.matchAll(/\.(cfh-[\w-]+)/g)].map(([, name = '']) => name));
+
+  it('read only tones that are worked out, never a property of the page, and ask for nothing outside', () => {
+    const { tones } = lookOf(document.body, (colour) => colour);
+    for (const sheet of [chart, coin]) {
+      for (const [, name] of sheet.matchAll(/var\(--cfh-([\w-]+)/g)) expect(tones).toContain(`--cfh-${name ?? ''}:`);
+      expect(sheet).not.toMatch(/--coinfenla-|@import|@font-face|url\(/);
+    }
+  });
+
+  it("write nothing smaller than 12 px, look at the widget's own width, and stand still for visitors who ask for less motion", () => {
+    for (const sheet of [chart, coin]) {
+      for (const [, size] of sheet.matchAll(/font-size: (?:clamp\()?([\d.]+)px/g)) expect(Number(size)).toBeGreaterThanOrEqual(12);
+      expect(sheet.match(/@media[^{]*/g)?.map((query) => query.trim()) ?? []).toEqual(sheet === coin ? ['@media (prefers-reduced-motion: reduce)'] : []);
+    }
+    expect(chart).not.toMatch(/animation|transition/);
+    const calm = coin.slice(coin.indexOf('@media (prefers-reduced-motion: reduce)'));
+    const moving = [...new Set([...coin.matchAll(/(\.cfh-[\w-]+) \{[^}]*(?:animation: cfh-|transition: )/g)].map(([, name]) => name))];
+    expect(moving.sort()).toEqual(['.cfh-disc', '.cfh-glint', '.cfh-sway']);
+    for (const name of moving) expect(calm).toContain(name);
+  });
+
+  it('change a shared part only inside their own card', () => {
+    const shared = classes(css);
+    for (const [sheet, own] of [[chart, /^\.cfh-chart |^\.cfh-chart$/], [coin, /^\.cfh-(movers|spin|beside)( |$)/]] as const) {
+      const rules = [...sheet.matchAll(/^ *([.:@][^{}]*?) \{/gm)].flatMap(([, list = '']) => list.split(/,\s*(?![^(]*\))/)).filter((rule) => rule.startsWith('.'));
+      expect(rules.length).toBeGreaterThan(10);
+      for (const rule of rules) if ([...classes(rule)].some((name) => shared.has(name))) expect(rule).toMatch(own);
+    }
   });
 });

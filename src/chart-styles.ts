@@ -1,5 +1,6 @@
 /** The chart's rules, in its own file with it. Only names of its own: the rest is the first script's sheet. */
-const css = /* css */ `
+// The build minifies this template (scripts/build.mjs); keep it free of ${} so it stays plain CSS.
+export const css = /* css */ `
 .cfh-chart .cfh-main {
   display: flex;
   flex-direction: column;
@@ -15,12 +16,16 @@ const css = /* css */ `
 .cfh-head {
   min-width: 0;
 }
+/* A long price and a long change: one under the other where they have no room beside each other */
 .cfh-now {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: 10px;
-  height: 38px;
+  gap: 0 10px;
   line-height: 38px;
+}
+.cfh-now .cfh-chg {
+  line-height: 22px;
 }
 .cfh-sets {
   display: flex;

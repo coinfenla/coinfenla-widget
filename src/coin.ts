@@ -42,6 +42,8 @@ function edgeOf(picture: HTMLImageElement): string {
 /** One coin: its two faces, its edge and its shadow. */
 class Disc {
   readonly stage: HTMLElement;
+  /** Over the standing coin: a press, a key or a pull turns it. The fallen one only lies there. */
+  readonly #button: HTMLButtonElement | null = null;
   readonly #host: Host;
   readonly #body: HTMLElement;
   readonly #face: HTMLElement;
@@ -58,12 +60,10 @@ class Disc {
   constructor(host: Host, parent: Node, fallen: boolean, about = '') {
     const { add } = host.kit;
     this.#host = host;
-    // The standing coin is a button: a press turns it over. The fallen one only lies there.
-    const stage = add(parent, fallen ? 'div' : 'button', `cfh-stage${fallen ? ' cfh-fallen' : ''}`);
-    this.stage = stage;
-    if (stage instanceof HTMLButtonElement) stage.type = 'button';
-    else stage.setAttribute('aria-hidden', 'true');
-    this.#body = add(add(stage, 'span', 'cfh-sway'), 'span', 'cfh-disc');
+    const stage = (this.stage = add(parent, 'div', `cfh-stage${fallen ? ' cfh-fallen' : ''}`));
+    const sway = add(stage, 'span', 'cfh-sway');
+    sway.setAttribute('aria-hidden', 'true');
+    this.#body = add(sway, 'span', 'cfh-disc');
     for (let i = 0; i < LAYERS; i++) add(this.#body, 'i').style.transform = `translateZ(${i - (LAYERS - 1) / 2}px)`;
     const [face, back] = ['cfh-heads', 'cfh-tails'].map((side) => {
       const root = add(this.#body, 'span', side);
@@ -76,8 +76,15 @@ class Disc {
     if (about) add(words, 'small').textContent = about;
     this.#words = add(words, 'span');
     add(stage, 'span', 'cfh-shadow');
-    if (fallen) this.#body.style.transform = lying(0, 0, 0);
-    else this.#turn(host.kit.isCalm() ? REST : FAR);
+    if (fallen) {
+      this.#body.style.transform = lying(0, 0, 0);
+      stage.addEventListener('pointerenter', () => {
+        this.#drop(16, 1_100);
+      });
+    } else {
+      this.#turn(host.kit.isCalm() ? REST : FAR);
+      this.#button = this.#turnable();
+    }
     let met = false;
     new IntersectionObserver(
       (entries) => {
@@ -91,13 +98,6 @@ class Disc {
       },
       { threshold: [0, 0.6] },
     ).observe(stage);
-    if (fallen) {
-      stage.addEventListener('pointerenter', () => {
-        this.#drop(16, 1_100);
-      });
-    } else {
-      this.#turnable();
-    }
   }
 
   /** The coin it is, and the words on its back. */
@@ -108,7 +108,7 @@ class Disc {
     this.stage.style.setProperty('--edge', PLAIN);
     // The logo in its large size; where there is none, the one every widget shows, and at last its first letter
     this.#logo(coin, [...new Set([coin.logo?.replace('/small/', '/large/'), coin.logo])]);
-    if (this.stage instanceof HTMLButtonElement) this.stage.setAttribute('aria-label', `${coin.name} as a coin: turn it over`);
+    this.#button?.setAttribute('aria-label', `Turn the ${coin.name} coin over`);
   }
 
   #logo(coin: Coin, [src, ...others]: (string | null | undefined)[]): void {
@@ -137,35 +137,38 @@ class Disc {
     this.#body.style.transform = `rotateY(${angle.toFixed(1)}deg)`;
   }
 
-  #turnable(): void {
+  #turnable(): HTMLButtonElement {
     const { stage } = this;
-    stage.addEventListener('pointerdown', (event) => {
+    const button = this.#host.kit.add(stage, 'button', 'cfh-turn');
+    button.type = 'button';
+    button.addEventListener('pointerdown', (event) => {
       this.#held = event.clientX;
       this.#turned = 0;
-      stage.setPointerCapture(event.pointerId);
+      button.setPointerCapture(event.pointerId);
     });
-    stage.addEventListener('pointermove', (event) => {
+    button.addEventListener('pointermove', (event) => {
       if (this.#held === null) return;
       const by = event.clientX - this.#held;
       this.#held = event.clientX;
       this.#turned += Math.abs(by);
-      stage.classList.add('cfh-held');
+      stage.classList.add('cfh-grabbed');
       this.#turn(this.#angle + by * 0.9);
     });
     const letGo = (): void => {
       this.#held = null;
-      stage.classList.remove('cfh-held');
+      stage.classList.remove('cfh-grabbed');
       // After a turn it settles on the side it shows; a press alone turns it over (the click below)
       if (this.#turned >= 4) this.#turn(Math.round((this.#angle - REST) / 180) * 180 + REST);
     };
-    stage.addEventListener('pointerup', letGo);
-    stage.addEventListener('pointercancel', letGo);
-    stage.addEventListener('click', ({ detail }) => {
+    button.addEventListener('pointerup', letGo);
+    button.addEventListener('pointercancel', letGo);
+    button.addEventListener('click', ({ detail }) => {
       // A key's click always counts, whatever a finger did before it
       if (detail && this.#turned >= 4) return;
       this.#turn(this.#angle + 180);
       if (!this.#host.kit.isCalm()) for (const glint of this.#glints) glint.animate({ transform: ['translateX(-150%)', 'translateX(250%)'] }, 950);
     });
+    return button;
   }
 
   /** It drops and wobbles as a coin does, then lies still. */

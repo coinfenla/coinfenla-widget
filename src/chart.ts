@@ -207,19 +207,21 @@ class Chart implements Drawing {
   #draw(): void {
     const coin = this.#coin;
     const { mode, period } = this.#settings;
-    const [wide, high] = [this.#plot.clientWidth, this.#plot.clientHeight];
-    if (!coin || !wide || !high) return;
+    if (!coin) return;
     const ready = this.#shown?.key === this.#asked;
     this.#plot.setAttribute('aria-busy', String(!ready && !this.#failed));
     // While other candles are on their way the drawn ones stay, so nothing blinks
     if (!ready && !this.#failed && this.#drawn) return;
     const all = ready ? this.#candles(coin) : [];
-    const made = JSON.stringify([this.#asked, mode, wide, high, coin.price, all.length, all[0]?.[0], this.#failed]);
+    // First what stands over the plot: it may take a line more
+    this.#change(coin, period, all);
+    const [wide, high] = [this.#plot.clientWidth, this.#plot.clientHeight];
+    if (!wide || !high) return;
+    const made = JSON.stringify([this.#asked, ready, mode, wide, high, coin.price, all.length, all[0]?.[0], this.#failed]);
     if (made === this.#made) return;
     this.#made = made;
     // A refresh keeps the candle that is pointed at
     const [count, at] = [this.#drawn?.candles.length, this.#at];
-    this.#change(coin, period, all);
     this.#picture.replaceChildren();
     this.#cross = null;
     this.#drawn = null;
@@ -312,9 +314,9 @@ class Chart implements Drawing {
     mark(`Low ${money(low)}`, atLow, y(low) + 15);
     let edge = -Infinity;
     for (const [i, words] of dates(candles, period, Math.max(2, Math.floor(room / 76)))) {
-      const half = broad(words, 'cfh-axis') / 2;
+      const half = broad(words, 'cfh-axis') / 2 + 2;
       const at = Math.max(half, Math.min(room - half, x(i)));
-      if (at - half < edge + 12) continue;
+      if (at - half < edge + 8) continue;
       edge = at + half;
       text(words, 'cfh-axis', at, high - 4, 'middle');
     }
@@ -369,7 +371,7 @@ class Chart implements Drawing {
     this.#say.set(forms);
     this.#say.fit();
     const last = (drawn?.candles.length ?? 1) - 1;
-    this.#plot.setAttribute('aria-label', `${coin.name}'s price, ${PERIODS[period] === 'ALL' ? 'all of its days' : `the last ${SPAN[period]}`}`);
+    this.#plot.setAttribute('aria-label', `${coin.name}'s price, ${PERIODS[period] === 'ALL' ? 'all of its days' : `the last ${SPAN[period].replace('a ', '')}`}`);
     this.#plot.setAttribute('aria-valuemin', '0');
     this.#plot.setAttribute('aria-valuemax', String(last));
     this.#plot.setAttribute('aria-valuenow', String(candle ? i : last));
@@ -391,10 +393,13 @@ class Chart implements Drawing {
     // What the day means for this coin; until that is known, what it did
     const day = period === '24h' && this.#host.kit.dayLine(coin);
     if (day) return day;
-    if (period === 'all') return [`From ${this.#money(first[1], coin.currency)} in ${moment(first[0], period)} to ${this.#money(coin.price, coin.currency)} now.`];
+    if (period === 'all') {
+      const [then, when] = [this.#money(first[1], coin.currency), moment(first[0], period)];
+      return [`From ${then} in ${when} to ${this.#money(coin.price, coin.currency)} now.`, `In ${when}: ${then}.`, `Since ${when}.`];
+    }
     const percent = this.#percent ?? 0;
     const over = this.#since || `in ${SPAN[period]}`;
-    if (Math.abs(percent) < 0.5) return [this.#since ? `Hardly moved ${over}.` : `Back where it was ${SPAN[period]} ago.`];
+    if (Math.abs(percent) < 0.5) return [this.#since ? `Hardly moved ${over}.` : `Back where it was ${SPAN[period]} ago.`, 'Hardly moved.'];
     return [`${percent > 0 ? 'Up' : 'Down'} ${Math.abs(percent).toFixed(1)}% ${over}.`];
   }
 }

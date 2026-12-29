@@ -42,23 +42,22 @@ const HOME = 'https://widgets.coinfenla.com/';
 const here = document.currentScript instanceof HTMLScriptElement ? document.currentScript.src : HOME;
 
 const drawings = new Map<File, Promise<Draw | null>>();
-/** How often a file that didn't come may still be asked for, with the prices that follow. */
-const tries: Record<File, number> = { chart: 4, coin: 4 };
+/** How often a file couldn't be had: it is asked for again with the prices that follow, a few times and no more. */
+const refused: Record<File, number> = { chart: 0, coin: 0 };
+const TRIES = 4;
 
-/** Whether there is any use in waiting for the file. */
-export const comes = (file: File): boolean => tries[file] > 0;
+export const isRefused = (file: File): boolean => refused[file] > 0;
 
-/** The drawing from its file; null when it couldn't be had this time. */
+/** The drawing from its file; null when it couldn't be had. */
 export function drawingOf(file: File): Promise<Draw | null> {
   let asked = drawings.get(file);
   if (!asked) {
-    asked = load(file);
-    drawings.set(file, asked);
-    void asked.then((draw) => {
-      if (draw) return;
-      drawings.delete(file);
-      tries[file]--;
+    asked = load(file).then((draw) => {
+      refused[file] = draw ? 0 : refused[file] + 1;
+      if (!draw && refused[file] < TRIES) drawings.delete(file);
+      return draw;
     });
+    drawings.set(file, asked);
   }
   return asked;
 }

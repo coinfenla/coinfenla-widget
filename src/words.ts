@@ -53,7 +53,7 @@ function lot({ change, day }: Coin): Line | null {
  */
 export function dayLine(coin: Coin): Line | null {
   if (coin.trading === 'low') return ['Little trading: the price may be off.', 'Little trading.'];
-  if (coin.trading === 'stopped') return [coin.stopped ? `No trades since ${coin.stopped}.` : 'No trades.'];
+  if (coin.trading === 'stopped') return coin.stopped ? [`No trades since ${coin.stopped}.`, 'No trades.'] : ['No trades.'];
   if (coin.dollar) return ['Close to a dollar all week.', 'Close to a dollar.'];
   return lot(coin);
 }

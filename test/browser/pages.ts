@@ -4,7 +4,7 @@ import { expect, type APIRequestContext, type Locator, type Page } from '@playwr
 // The pages are served from localhost and the mock API from 127.0.0.1 (servers.mjs): every request the widgets make here is
 // cross-origin, as on other people's sites.
 export const API = `http://127.0.0.1:${process.env.CFH_API_PORT ?? '4174'}`;
-export const TAGS = 'coinfenla-price, coinfenla-ticker, coinfenla-list, coinfenla-converter';
+export const TAGS = 'coinfenla-price, coinfenla-chart, coinfenla-ticker, coinfenla-list, coinfenla-movers, coinfenla-converter';
 export const LINK = '<a href="https://www.coinfenla.com/">CoinFenla</a>';
 
 /** A path segment of its own under the mock API: its calls are counted apart, and its first word picks a scenario. */

@@ -6,7 +6,7 @@
 import { fail, getCoins, HOST, MOST, SITE, SLUG, type Ask, type Coin, type Failure, type Want } from './api';
 import { Credit } from './credit';
 import { ownCurrency } from './format';
-import { comes, drawingOf, kit, type Drawing, type File } from './late';
+import { drawingOf, isRefused, kit, type Drawing, type File } from './late';
 import { lookOf, onChange } from './look';
 import { add, write } from './parts';
 import { styleSheet } from './styles';
@@ -280,8 +280,9 @@ export abstract class Widget extends HTMLElement {
     }
     if (!this.#live) return;
     // Other coins or another currency start again; the rest only changes the look of what is there.
-    if (this.#key === this.#settings()) this.#render();
-    else this.#restart();
+    if (this.#key !== this.#settings()) this.#restart();
+    else this.#render();
+    if (this.#inView) void this.#draw();
   }
 
   /** Rules of a subclass's own, in this widget's sheet. */
@@ -447,7 +448,7 @@ export abstract class Widget extends HTMLElement {
     this.card.classList.toggle('cfh-alone', this.#foot.hidden);
   }
 
-  /** Has the kind's own drawing come, if it isn't there yet; when it can't be had, the widget is the plain one from now on. */
+  /** Has the kind's own drawing come, if it isn't there yet; as long as it can't be had, the widget is the plain one. */
   async #draw(): Promise<void> {
     const [file, kind] = this.drawnBy() ?? [];
     if (!file || this.#drawing || this.#fetching) return;
@@ -488,7 +489,7 @@ export abstract class Widget extends HTMLElement {
   /** Shows the coins, loading (neither coins nor a failure) or the error. */
   #render(): void {
     const own = this.drawnBy();
-    this.#dress(own && (this.#drawing ?? comes(own[0])) ? own[1] : '');
+    this.#dress(own && (this.#drawing || !isRefused(own[0])) ? own[1] : '');
     // Until its drawing is there, a widget that has one says that it loads.
     const coins = this.#kind && !this.#drawing ? null : this.#coins;
     const failure = this.#failure;
