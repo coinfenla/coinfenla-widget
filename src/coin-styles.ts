@@ -1,7 +1,6 @@
 /** The rules of the coins in 3D, in their own file with them. */
 const css = /* css */ `
 .cfh-stage {
-  --rim: #5b6488;
   position: relative;
   display: grid;
   place-items: center;
@@ -22,8 +21,19 @@ const css = /* css */ `
 .cfh-stage:active {
   cursor: grabbing;
 }
-.cfh-stage:focus-visible {
-  outline: 2px solid var(--cfh-ink);
+/* A standing coin sways, by the browser alone: no script at work, and nothing while it is off the screen */
+.cfh-sway {
+  display: block;
+  transform: rotateX(7deg) rotateY(-17deg);
+  transform-style: preserve-3d;
+}
+.cfh-seen .cfh-sway {
+  animation: cfh-sway 4.7s ease-in-out infinite alternate;
+}
+@keyframes cfh-sway {
+  to {
+    transform: rotateX(7deg) rotateY(17deg);
+  }
 }
 .cfh-disc {
   position: relative;
@@ -31,6 +41,10 @@ const css = /* css */ `
   width: var(--size);
   height: var(--size);
   transform-style: preserve-3d;
+  transition: transform 0.95s cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.cfh-held .cfh-disc {
+  transition: none;
 }
 .cfh-disc > * {
   position: absolute;
@@ -38,8 +52,8 @@ const css = /* css */ `
   border-radius: 50%;
 }
 .cfh-disc > i {
-  background: color-mix(in oklab, var(--rim), black 16%);
-  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--rim), white 24%);
+  background: color-mix(in oklab, var(--edge), black 16%);
+  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--edge), white 24%);
 }
 .cfh-heads,
 .cfh-tails {
@@ -54,7 +68,7 @@ const css = /* css */ `
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 4px color-mix(in oklab, var(--rim), white 26%), inset 0 0 0 5px color-mix(in oklab, var(--rim), black 14%);
+  box-shadow: inset 0 0 0 4px color-mix(in oklab, var(--edge), white 26%), inset 0 0 0 5px color-mix(in oklab, var(--edge), black 14%);
 }
 .cfh-heads img {
   box-sizing: border-box;
@@ -70,15 +84,15 @@ const css = /* css */ `
   display: grid;
   place-items: center;
   height: 100%;
-  background: color-mix(in oklab, var(--rim), black 20%);
+  background: color-mix(in oklab, var(--edge), black 20%);
   color: #fff;
   font-size: calc(var(--size) * 0.46);
 }
 .cfh-tails {
   display: grid;
   place-items: center;
-  background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--rim), black 24%), color-mix(in oklab, var(--rim), black 44%) 74%);
-  box-shadow: inset 0 0 0 6px color-mix(in oklab, var(--rim), white 20%), inset 0 0 0 8px color-mix(in oklab, var(--rim), black 50%);
+  background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--edge), black 24%), color-mix(in oklab, var(--edge), black 44%) 74%);
+  box-shadow: inset 0 0 0 6px color-mix(in oklab, var(--edge), white 20%), inset 0 0 0 8px color-mix(in oklab, var(--edge), black 50%);
   color: #fff;
 }
 .cfh-words {
@@ -93,11 +107,20 @@ const css = /* css */ `
   font-size: 0.6em;
   font-weight: 600;
 }
+/* The light on a face: it moves as the coin does */
 .cfh-glint {
   position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 42%) 50%, transparent 62%) 50% 0 / 260% 100% no-repeat;
+  inset: 0 30% 0 0;
+  background: linear-gradient(105deg, transparent 10%, rgb(255 255 255 / 42%), transparent 90%);
+  transform: translateX(200%);
+}
+.cfh-seen .cfh-glint {
+  animation: cfh-glint 4.7s ease-in-out infinite alternate;
+}
+@keyframes cfh-glint {
+  to {
+    transform: translateX(37%);
+  }
 }
 .cfh-shadow {
   position: absolute;
@@ -110,19 +133,26 @@ const css = /* css */ `
 .cfh-fallen {
   cursor: default;
 }
+.cfh-fallen .cfh-sway {
+  transform: none;
+  animation: none;
+}
+.cfh-fallen .cfh-glint {
+  transform: translateX(20%);
+  animation: none;
+}
 .cfh-fallen .cfh-shadow {
   bottom: 16px;
   width: calc(var(--size) * 1.2);
   height: calc(var(--size) * 0.42);
 }
 
-/* The day's biggest rise and fall: one height, whatever the coins and the width */
+/* The day's biggest rise and fall */
 .cfh-movers {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
   align-items: center;
-  height: 300px;
 }
 .cfh-movers .cfh-main {
   display: contents;
@@ -163,36 +193,39 @@ const css = /* css */ `
   font-weight: 700;
 }
 .cfh-hint {
+  overflow: hidden;
   margin: 4px 0 0;
   color: var(--cfh-muted);
   font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-/* One coin's price beside the coin itself: 200 px */
-.cfh-spin {
-  height: 200px;
-}
+/* One coin's price beside the coin itself */
 .cfh-spin .cfh-main {
   --size: clamp(70px, 31cqi, 146px);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 18px;
+  align-content: center;
   align-items: center;
-  height: 172px;
 }
 .cfh-spin .cfh-stage {
   height: 172px;
 }
 .cfh-spin .cfh-shadow {
-  bottom: calc(82px - var(--size) / 2 - 12px);
+  bottom: calc(70px - var(--size) / 2);
 }
 .cfh-beside {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 .cfh-beside .cfh-fig {
   line-height: 38px;
+}
+.cfh-beside :is(.cfh-chg, .cfh-say) {
+  line-height: 23px;
 }
 .cfh-whose {
   display: flex;
@@ -201,19 +234,44 @@ const css = /* css */ `
   margin: 0;
   font-size: 17px;
 }
-@container cfh (max-width: 330px) {
-  .cfh-hint,
-  .cfh-spin .cfh-sym {
-    display: none;
+/* Where the credit has no room beside it, the hint takes a line of its own */
+@container cfh (max-width: 440px) {
+  .cfh-hint {
+    grid-column: 1 / -1;
+    text-align: center;
   }
+}
+@container cfh (max-width: 400px) {
   .cfh-spin .cfh-main {
     gap: 10px;
   }
   .cfh-spin .cfh-fig {
-    font-size: 23px;
+    font-size: clamp(20px, 8cqi, 27px);
   }
-  .cfh-spin .cfh-fig[data-size] {
-    font-size: 16px;
+  .cfh-spin .cfh-fig[data-size='s'] {
+    font-size: clamp(15px, 6.3cqi, 21px);
+  }
+  .cfh-spin .cfh-fig[data-size='xs'] {
+    font-size: clamp(12px, 4.8cqi, 16px);
+  }
+}
+@container cfh (max-width: 330px) {
+  .cfh-spin .cfh-sym {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfh-sway {
+    transform: rotateX(7deg);
+  }
+  .cfh-glint {
+    transform: translateX(37%);
+  }
+  .cfh-seen :is(.cfh-sway, .cfh-glint) {
+    animation: none;
+  }
+  .cfh-disc {
+    transition: none;
   }
 }
 `;

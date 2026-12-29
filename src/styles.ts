@@ -380,6 +380,29 @@ export const css = /* css */ `
   line-height: 24px;
 }
 
+/* A chart and the coins in 3D: their heights from the first moment, whatever comes when; the rest comes with their drawing. */
+.cfh-late {
+  display: flex;
+  box-sizing: content-box;
+  flex-direction: column;
+}
+.cfh-late .cfh-main {
+  flex: 1;
+  min-height: 0;
+}
+.cfh-late[data-state='loading'] .cfh-main {
+  overflow: hidden;
+}
+.cfh-chart {
+  height: 430px;
+}
+.cfh-movers {
+  height: 300px;
+}
+.cfh-spin {
+  height: 200px;
+}
+
 /* Price as a row: 46 px in one line, 72 px where the credit goes under it */
 .cfh-row,
 .cfh-row .cfh-main {
@@ -552,7 +575,7 @@ a .cfh-more-mark {
 }
 @container cfh (max-width: 520px) {
   .cfh-num {
-    grid-template-columns: auto;
+    grid-template-columns: minmax(106px, auto);
     justify-items: end;
     gap: 0;
   }
@@ -561,6 +584,9 @@ a .cfh-more-mark {
   }
 }
 @container cfh (max-width: 400px) {
+  .cfh-num {
+    grid-template-columns: auto;
+  }
   .cfh-week {
     display: none;
   }
@@ -766,10 +792,17 @@ a .cfh-more-mark {
   letter-spacing: -0.01em;
   text-overflow: ellipsis;
 }
+/* Its own arrow: with a browser's, some draw their own box with it, in colours of their own. */
 .cfh-lab select {
+  appearance: none;
   height: 24px;
-  padding: 0;
+  padding: 0 18px 0 0;
   cursor: pointer;
+}
+.cfh-lab .cfh-more-mark {
+  align-self: center;
+  margin-left: -13px;
+  pointer-events: none;
 }
 /* The list a browser opens has colours of its own: dark letters on its light ground, whatever the page's text is. */
 .cfh-lab option {

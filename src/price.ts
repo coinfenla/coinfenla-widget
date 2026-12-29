@@ -1,9 +1,9 @@
 /**
  * <coinfenla-price coin="bitcoin">: one coin. A card with its price, its change over 24 hours, one sentence about its day and
- * the line with stops; with size="row" a single line; with size="coin" the coin itself, in 3D, with its price beside it (src/coin.ts).
+ * the line with stops; with size="row" a single line; with size="coin" the coin itself in 3D, its price beside it (src/coin.ts).
  */
 import type { Ask, Coin } from './api';
-import { Drawn } from './late';
+import type { File } from './late';
 import { add, changeOf, Logo, Moved, Price, Say, Stops, write } from './parts';
 import { Widget } from './widget';
 import { dayLine, rowNote } from './words';
@@ -27,9 +27,6 @@ export class CoinfenlaPrice extends Widget {
   static override observedAttributes = [...Widget.observedAttributes, 'coin', 'size'];
 
   #parts: Parts | null = null;
-  /** The coin in 3D, once size="coin" asked for it. */
-  #coin: Drawn | null = null;
-  #visible = false;
 
   constructor() {
     super('cfh-one', true, 240);
@@ -39,29 +36,14 @@ export class CoinfenlaPrice extends Widget {
     return { week: false, detail: !this.choice('size', ['row']) };
   }
 
-  protected override seen(visible: boolean): void {
-    this.#visible = visible;
-    this.#coin?.seen(visible);
+  protected override drawnBy(): readonly [file: File, kind: string] | null {
+    return this.choice('size', ['coin']) ? ['coin', 'cfh-spin'] : null;
   }
 
   protected override paint(coins: Coin[] | null, again: boolean): void {
-    if (this.choice('size', ['coin'])) {
-      if (!this.#coin) {
-        this.card.classList.remove('cfh-one', 'cfh-row');
-        this.#parts = null;
-        this.#coin = new Drawn(this, 'coin', this.inside());
-        this.#coin.seen(this.#visible);
-      }
-      this.#coin.paint(coins, again);
-      return;
-    }
-    if (this.#coin) {
-      this.#coin.seen(false);
-      this.#coin = null;
-      this.card.classList.remove('cfh-spin');
-    }
     const row = this.choice('size', ['row']) === 'row';
-    const parts = this.#parts?.row === row ? this.#parts : (this.#parts = this.#build(row));
+    // Built once for each form; a drawing of its own may have stood in its place.
+    const parts = this.#parts?.row === row && this.main.contains(this.#parts.title) ? this.#parts : (this.#parts = this.#build(row));
     const { logo, title, symbol, price, moved, say, stops } = parts;
     logo.root.hidden = this.hides('logo');
     symbol.hidden = row || this.hides('symbol');
@@ -82,7 +64,6 @@ export class CoinfenlaPrice extends Widget {
   }
 
   protected override fit(afresh = false): void {
-    this.#coin?.fit(afresh);
     this.#parts?.say?.fit(afresh);
     this.#parts?.stops?.draw(afresh);
   }

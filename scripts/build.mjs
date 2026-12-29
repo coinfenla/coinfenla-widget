@@ -1,13 +1,13 @@
-// Builds dist/coinfenla-widget.js: one minified script, the same bytes on every machine,
-// so CI can check that the committed file matches a fresh build and SRI hashes stay valid.
+// Builds dist/: the script, and the files it asks for where a chart or a coin in 3D stands. Minified, and the same bytes on every
+// machine, so CI can check that the committed files match a fresh build, and the SRI hashes stay valid.
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile, rm } from 'node:fs/promises';
 import { build, transform } from 'esbuild';
 
 const pkg = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const target = ['chrome111', 'edge111', 'firefox115', 'safari16.4'];
 
-/** Minifies the CSS template in src/styles.ts (the one marked with a css comment). */
+/** Minifies the CSS templates in src/styles.ts and src/*-styles.ts (marked with a css comment). */
 const minifyCss = {
   name: 'minify-css',
   setup(b) {
@@ -33,19 +33,15 @@ for (const part of ['chart', 'coin']) {
   files[part] = [name, `sha384-${createHash('sha384').update(await readFile(new URL(`../dist/${name}`, import.meta.url))).digest('base64')}`];
 }
 
+// The server's kit checks that the first script starts "/*! coinfenla-widget VERSION |" before it publishes it.
 await build({
+  ...shared,
   define: { FILES: JSON.stringify(files) },
   entryPoints: ['src/coinfenla-widget.ts'],
   outfile: 'dist/coinfenla-widget.js',
-  bundle: true,
-  format: 'iife',
-  minify: true,
-  target,
-  charset: 'utf8',
-  legalComments: 'none',
-  // The server's kit checks that the file starts "/*! coinfenla-widget VERSION |" before it publishes it.
-  banner: { js: `/*! coinfenla-widget ${pkg.version} | MIT | (c) 2026 Rudranx Digital Labs | github.com/coinfenla/coinfenla-widget */` },
-  plugins: [minifyCss],
-  logLevel: 'warning',
+  banner: banner(pkg.version),
 });
-console.log(`built dist/coinfenla-widget.js (${pkg.version})`);
+// The files of another version belong to that version's tag.
+const old = (await readdir(new URL('../dist/', import.meta.url))).filter((name) => /^\d.*-(chart|coin)\.js$/.test(name) && !name.startsWith(`${pkg.version}-`));
+await Promise.all(old.map((name) => rm(new URL(`../dist/${name}`, import.meta.url))));
+console.log(`built dist/coinfenla-widget.js, ${Object.values(files).map(([name]) => `dist/${name}`).join(' and ')} (${pkg.version})`);

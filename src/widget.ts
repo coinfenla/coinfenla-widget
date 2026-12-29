@@ -6,10 +6,10 @@
 import { fail, getCoins, HOST, MOST, SITE, SLUG, type Ask, type Coin, type Failure, type Want } from './api';
 import { Credit } from './credit';
 import { ownCurrency } from './format';
+import { comes, drawingOf, kit, type Drawing, type File } from './late';
 import { lookOf, onChange } from './look';
 import { add, write } from './parts';
 import { styleSheet } from './styles';
-import type { Host } from './late';
 import { emptyWords, failureWords } from './words';
 
 const MINUTE = 60_000;
@@ -66,6 +66,7 @@ export abstract class Widget extends HTMLElement {
 
   protected readonly card: HTMLDivElement;
   protected readonly main: HTMLDivElement;
+  readonly #plain: string;
   readonly #one: boolean;
   readonly #least: number;
   readonly #probe: HTMLSpanElement;
@@ -85,8 +86,9 @@ export abstract class Widget extends HTMLElement {
    * before it draws, for every widget at once, so that measuring costs no layout of its own.
    */
   readonly #sizes = new ResizeObserver(() => {
-    this.fit();
+    this.#fit(false);
   });
+  readonly #root: ShadowRoot;
   readonly #frame: HTMLDivElement;
   /** The page's font, as it was last fitted for. */
   #font = '';
@@ -107,6 +109,10 @@ export abstract class Widget extends HTMLElement {
   /** The currency asked for while its rate is unavailable and prices are shown in USD instead. */
   #usdFor = '';
   #usdUntil = 0;
+  /** The class of the kind's own drawing while the widget has one or waits for it, and the drawing once its file is there. */
+  #kind = '';
+  #drawing: Drawing | null = null;
+  #fetching = false;
   /** Whether the page gives the widget a surface (--coinfenla-surface). */
   #surface = false;
   #forget: () => void = () => undefined;
@@ -114,9 +120,10 @@ export abstract class Widget extends HTMLElement {
   /** `kind`: the card's own class; `one`: a widget of a single coin; `least`: the narrowest it gets. */
   constructor(kind: string, one: boolean, least: number) {
     super();
+    this.#plain = kind;
     this.#one = one;
     this.#least = least;
-    const root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' });
+    const root = (this.#root = this.attachShadow({ mode: 'open', slotAssignment: 'manual' }));
     root.adoptedStyleSheets = [styleSheet(), this.#own];
     const frame = (this.#frame = add(add(root, 'div', 'cfh-fit'), 'div', 'cfh-frame'));
     this.#probe = add(frame, 'span', 'cfh-probe');
@@ -159,17 +166,14 @@ export abstract class Widget extends HTMLElement {
     // Nothing, for a widget whose styles do it all.
   }
 
-  /** What a drawing from a file of its own may use of this widget (src/late.ts). */
-  protected inside(): Omit<Host, 'kit' | 'style'> {
-    return {
-      card: this.card,
-      main: this.main,
-      choice: (name, values) => this.choice(name, values),
-      hides: (part) => this.hides(part),
-      money: () => this.money(),
-      whole: () => this.whole(),
-      base: () => this.base(),
-    };
+  /** The kind's own drawing, in a file of its own (src/late.ts), and its card's class; none for a widget that draws itself. */
+  protected drawnBy(): readonly [file: File, kind: string] | null {
+    return null;
+  }
+
+  #fit(afresh: boolean): void {
+    if (this.#drawing) this.#drawing.fit(afresh);
+    else this.fit(afresh);
   }
 
   /** Has the browser call `fit` before it next draws. */
@@ -303,7 +307,7 @@ export abstract class Widget extends HTMLElement {
     this.#style('look', `.cfh-card{${tones}}`);
     if (fonts || font !== this.#font) {
       this.#font = font;
-      this.fit(true);
+      this.#fit(true);
     }
   };
 
@@ -382,6 +386,7 @@ export abstract class Widget extends HTMLElement {
       );
       return;
     }
+    void this.#draw();
     const currency = this.money();
     const generation = this.#generation;
     const usd = currency !== 'USD' && performance.now() < this.#usdUntil;
@@ -442,9 +447,50 @@ export abstract class Widget extends HTMLElement {
     this.card.classList.toggle('cfh-alone', this.#foot.hidden);
   }
 
+  /** Has the kind's own drawing come, if it isn't there yet; when it can't be had, the widget is the plain one from now on. */
+  async #draw(): Promise<void> {
+    const [file, kind] = this.drawnBy() ?? [];
+    if (!file || this.#drawing || this.#fetching) return;
+    this.#fetching = true;
+    const draw = await drawingOf(file);
+    this.#fetching = false;
+    // Its form may have been changed meanwhile
+    if (kind !== this.drawnBy()?.[1]) return;
+    if (draw) {
+      this.#dress(kind);
+      this.card.classList.remove(this.#plain);
+      this.main.replaceChildren();
+      this.#drawing = draw({
+        kit,
+        card: this.card,
+        main: this.main,
+        style: (sheet) => {
+          if (this.#root.adoptedStyleSheets.at(-1) !== sheet) this.#root.adoptedStyleSheets = [styleSheet(), this.#own, sheet];
+        },
+        choice: (name, values) => this.choice(name, values),
+        hides: (part) => this.hides(part),
+        whole: () => this.whole(),
+        base: () => this.base(),
+      });
+    }
+    this.#render();
+  }
+
+  /** The card of a kind with its own drawing ('' for the plain one), from the beginning. */
+  #dress(kind = ''): void {
+    if (kind === this.#kind) return;
+    this.#kind = kind;
+    this.card.className = `cfh-card ${this.#plain}${kind && ` cfh-late ${kind}`}`;
+    if (this.#drawing) this.main.replaceChildren();
+    this.#drawing = null;
+  }
+
   /** Shows the coins, loading (neither coins nor a failure) or the error. */
   #render(): void {
-    const coins = this.#coins;
+    const own = this.drawnBy();
+    this.#dress(own && (this.#drawing ?? comes(own[0])) ? own[1] : '');
+    // Until its drawing is there, a widget that has one says that it loads.
+    const coins = this.#kind && !this.#drawing ? null : this.#coins;
     const failure = this.#failure;
     const [first] = this.wants();
     const none = coins && !coins.length && typeof first === 'object' ? first.show : 'top';
@@ -462,7 +508,8 @@ export abstract class Widget extends HTMLElement {
     const shown = coins?.length ? `${this.#key} ${coins[0]?.currency ?? ''}` : '';
     const again = !!shown && shown === this.#shown;
     this.#shown = shown;
-    this.paint(coins, again);
+    if (this.#drawing) this.#drawing.paint(coins, again);
+    else this.paint(coins, again);
     this.#refit();
   }
 }

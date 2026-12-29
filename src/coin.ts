@@ -1,228 +1,185 @@
 /**
  * The coins in 3D, in a file of their own: <coinfenla-movers>, where the coin that rose the most today stands and the one that fell the
- * most has fallen over, and <coinfenla-price size="coin">, a coin that turns over for the day's change. Real coins and nothing else: no
- * library, a stack of flat discs the browser turns. They move only while they are on screen, and stand still for visitors who ask for
- * less motion. The words beside them say everything the coins do.
+ * most has fallen over, and <coinfenla-price size="coin">, a coin that turns over for the day's change. No library: a stack of flat
+ * discs that the browser turns by itself, without a script at work in between. They move only while they are on screen, and stand still
+ * for visitors who ask for less motion. The words beside them say everything the coins do.
  */
 import type { Coin } from './api';
 import { coinCss } from './coin-styles';
-import type { Draw, Drawing, Host } from './late';
+import type { Carrier, Draw, Drawing, Host } from './late';
 
 /** The discs a coin's edge is made of, a pixel apart. */
 const LAYERS = 15;
-/** The edge of a coin whose logo's colour can't be read. */
-const PLAIN = '#5b6488';
-/** How a coin rests: turned a little, so that its edge shows. */
+/** How a standing coin rests: turned a little, so that its edge shows. */
 const REST = -20;
+/** Where it comes from when it is first seen. */
+const FAR = -500;
+/** The edge of a coin whose logo has no colour that can be read. */
+const PLAIN = 'rgb(91 100 136)';
 
-/** Each logo's own colour, by its address: read once. */
-const rims = new Map<string, Promise<string>>();
-
-/** The colour of the logo's most colourful parts: the rim of its coin. */
-function rimOf(logo: string | null): Promise<string> {
-  if (!logo) return Promise.resolve(PLAIN);
-  let asked = rims.get(logo);
-  if (!asked) {
-    asked = new Promise((resolve) => {
-      const picture = new Image();
-      picture.crossOrigin = 'anonymous';
-      picture.onerror = () => {
-        resolve(PLAIN);
-      };
-      picture.onload = () => {
-        try {
-          const size = 24;
-          const canvas = document.createElement('canvas');
-          canvas.width = canvas.height = size;
-          const context = canvas.getContext('2d', { willReadFrequently: true });
-          if (!context) throw new Error('no canvas');
-          context.drawImage(picture, 0, 0, size, size);
-          const { data } = context.getImageData(0, 0, size, size);
-          const sum = [0, 0, 0];
-          let weight = 0;
-          for (let i = 0; i < data.length; i += 4) {
-            const [red = 0, green = 0, blue = 0, seen = 0] = data.subarray(i, i + 4);
-            const colourful = seen < 128 ? 0 : (Math.max(red, green, blue) - Math.min(red, green, blue)) ** 2;
-            sum[0] = (sum[0] ?? 0) + red * colourful;
-            sum[1] = (sum[1] ?? 0) + green * colourful;
-            sum[2] = (sum[2] ?? 0) + blue * colourful;
-            weight += colourful;
-          }
-          // A logo in black and white has no colour of its own
-          resolve(weight < size * size * 40 ? PLAIN : `rgb(${sum.map((part) => Math.round(part / weight)).join(' ')})`);
-        } catch {
-          resolve(PLAIN);
-        }
-      };
-      picture.src = logo;
-    });
-    rims.set(logo, asked);
+/** The colour a logo has most of, the stronger ones before the grey, without the white around it: the edge of its coin. */
+function edgeOf(picture: HTMLImageElement): string {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) return PLAIN;
+  context.drawImage(picture, 0, 0, size, size);
+  const { data } = context.getImageData(0, 0, size, size);
+  const found = new Map<string, number>();
+  for (let i = 0; i < data.length; i += 4) {
+    const parts = [...data.subarray(i, i + 3)];
+    const most = Math.max(...parts);
+    const colourful = most - Math.min(...parts);
+    if ((data[i + 3] ?? 0) < 200 || (most > 236 && colourful < 22)) continue;
+    const colour = parts.map((part) => Math.min(255, Math.round(part / 28) * 28)).join(' ');
+    found.set(colour, (found.get(colour) ?? 0) + 1 + colourful / 90);
   }
-  return asked;
+  const [first] = [...found].sort((a, b) => b[1] - a[1]);
+  return first ? `rgb(${first[0]})` : PLAIN;
 }
 
-/** One coin: its stage, its two faces and its edge. */
+/** One coin: its two faces, its edge and its shadow. */
 class Disc {
   readonly stage: HTMLElement;
   readonly #host: Host;
   readonly #body: HTMLElement;
   readonly #face: HTMLElement;
-  readonly #back: HTMLElement;
+  readonly #words: HTMLElement;
   readonly #glints: HTMLElement[];
-  readonly #fallen: boolean;
   #slug = '';
-  #frame = 0;
-  #angle = 0;
-  #aim = 0;
+  #angle = REST;
+  /** Where the pointer holds it, and how far it has been turned since. */
   #held: number | null = null;
-  #moved = 0;
-  #last = 0;
-  #dropped = false;
+  #turned = 0;
+  #fall: Animation | null = null;
 
-  constructor(host: Host, parent: Node, fallen: boolean) {
+  /** `about`: a small word over the change on its back. */
+  constructor(host: Host, parent: Node, fallen: boolean, about = '') {
     const { add } = host.kit;
     this.#host = host;
-    this.#fallen = fallen;
     // The standing coin is a button: a press turns it over. The fallen one only lies there.
-    this.stage = add(parent, fallen ? 'div' : 'button', `cfh-stage${fallen ? ' cfh-fallen' : ''}`);
-    if (fallen) this.stage.setAttribute('aria-hidden', 'true');
-    else (this.stage as HTMLButtonElement).type = 'button';
-    this.#body = add(this.stage, 'span', 'cfh-disc');
+    const stage = add(parent, fallen ? 'div' : 'button', `cfh-stage${fallen ? ' cfh-fallen' : ''}`);
+    this.stage = stage;
+    if (stage instanceof HTMLButtonElement) stage.type = 'button';
+    else stage.setAttribute('aria-hidden', 'true');
+    this.#body = add(add(stage, 'span', 'cfh-sway'), 'span', 'cfh-disc');
     for (let i = 0; i < LAYERS; i++) add(this.#body, 'i').style.transform = `translateZ(${i - (LAYERS - 1) / 2}px)`;
-    const side = `translateZ(${(LAYERS + 1) / 2}px)`;
-    this.#face = add(this.#body, 'span', 'cfh-heads');
-    this.#face.style.transform = side;
-    this.#back = add(this.#body, 'span', 'cfh-tails');
-    this.#back.style.transform = `rotateY(180deg) ${side}`;
-    this.#glints = [this.#face, this.#back].map((face) => add(face, 'span', 'cfh-glint'));
-    add(this.stage, 'span', 'cfh-shadow');
-    this.#angle = host.kit.isCalm() ? REST : -500;
+    const [face, back] = ['cfh-heads', 'cfh-tails'].map((side) => {
+      const root = add(this.#body, 'span', side);
+      root.style.transform = `${side === 'cfh-tails' ? 'rotateY(180deg) ' : ''}translateZ(${(LAYERS + 1) / 2}px)`;
+      return root;
+    }) as [HTMLElement, HTMLElement];
+    this.#face = face;
+    this.#glints = [face, back].map((side) => add(side, 'span', 'cfh-glint'));
+    const words = add(back, 'span', 'cfh-words');
+    if (about) add(words, 'small').textContent = about;
+    this.#words = add(words, 'span');
+    add(stage, 'span', 'cfh-shadow');
+    if (fallen) this.#body.style.transform = lying(0, 0, 0);
+    else this.#turn(host.kit.isCalm() ? REST : FAR);
+    let met = false;
+    new IntersectionObserver(
+      (entries) => {
+        const now = entries.at(-1);
+        stage.classList.toggle('cfh-seen', !!now?.isIntersecting);
+        // It turns in, or falls, when a visitor sees it, once
+        if (met || (now?.intersectionRatio ?? 0) < 0.6) return;
+        met = true;
+        if (fallen) this.#drop(40, 2_300);
+        else this.#turn(REST);
+      },
+      { threshold: [0, 0.6] },
+    ).observe(stage);
     if (fallen) {
-      this.#lie(0, 0);
-      this.stage.addEventListener('pointerenter', () => {
+      stage.addEventListener('pointerenter', () => {
         this.#drop(16, 1_100);
       });
     } else {
       this.#turnable();
-      this.#pose();
     }
   }
 
-  /** The coin it is, and what stands on its back. */
-  set(coin: Coin, about: string, words: string): void {
-    const { add, write } = this.#host.kit;
-    if (this.#slug !== coin.slug) {
-      this.#slug = coin.slug;
-      this.#face.querySelector('img, b')?.remove();
-      if (coin.logo) {
-        const picture = add(this.#face, 'img');
-        picture.alt = '';
-        picture.draggable = false;
-        picture.addEventListener('error', () => {
-          picture.remove();
-          add(this.#face, 'b').textContent = coin.symbol.charAt(0);
-        });
-        picture.src = coin.logo;
-      } else {
-        add(this.#face, 'b').textContent = coin.symbol.charAt(0);
-      }
-      const { slug } = coin;
-      void rimOf(coin.logo).then((rim) => {
-        if (slug === this.#slug) this.stage.style.setProperty('--rim', rim);
-      });
-      if (!this.#fallen) this.stage.setAttribute('aria-label', `${coin.name} as a coin: turn it over`);
-    }
-    let text = this.#back.querySelector<HTMLElement>('.cfh-words');
-    if (!text) {
-      text = add(this.#back, 'span', 'cfh-words');
-      if (about) add(text, 'small').textContent = about;
-      add(text, 'span');
-    }
-    const [figure] = [...text.children].slice(-1);
-    if (figure) write(figure, words);
+  /** The coin it is, and the words on its back. */
+  set(coin: Coin, words: string): void {
+    this.#host.kit.write(this.#words, words);
+    if (this.#slug === coin.slug) return;
+    this.#slug = coin.slug;
+    this.stage.style.setProperty('--edge', PLAIN);
+    // The logo in its large size; where there is none, the one every widget shows, and at last its first letter
+    this.#logo(coin, [...new Set([coin.logo?.replace('/small/', '/large/'), coin.logo])]);
+    if (this.stage instanceof HTMLButtonElement) this.stage.setAttribute('aria-label', `${coin.name} as a coin: turn it over`);
   }
 
-  /** On screen it moves; off screen nothing runs. */
-  seen(visible: boolean): void {
-    cancelAnimationFrame(this.#frame);
-    if (!visible) return;
-    if (this.#fallen) {
-      if (!this.#dropped) this.#drop(40, 2_300);
-      this.#dropped = true;
-    } else {
-      this.#last = performance.now();
-      this.#frame = requestAnimationFrame(this.#beat);
+  #logo(coin: Coin, [src, ...others]: (string | null | undefined)[]): void {
+    const { add } = this.#host.kit;
+    this.#face.querySelector('img, b')?.remove();
+    if (!src) {
+      add(this.#face, 'b').textContent = (Array.from(coin.symbol || coin.name)[0] ?? '').toUpperCase();
+      return;
     }
+    const picture = add(this.#face, 'img');
+    picture.alt = '';
+    picture.draggable = false;
+    // Asked for so that its colours may be read
+    picture.crossOrigin = 'anonymous';
+    picture.onerror = () => {
+      if (picture.isConnected) this.#logo(coin, others);
+    };
+    picture.onload = () => {
+      if (picture.isConnected) this.stage.style.setProperty('--edge', edgeOf(picture));
+    };
+    picture.src = src;
   }
 
-  readonly #beat = (now: number): void => {
-    const calm = this.#host.kit.isCalm();
-    const since = Math.min(40, now - this.#last);
-    this.#last = now;
-    const aim = this.#aim + REST + (calm ? 0 : Math.sin(now / 1_500) * 17);
-    if (this.#held === null) this.#angle += (aim - this.#angle) * (calm ? 1 : Math.min(1, since / 260));
-    this.#pose();
-    // A coin that stands still for good needs no frames: a press asks for the next one
-    if (!calm || this.#held !== null) this.#frame = requestAnimationFrame(this.#beat);
-  };
-
-  #pose(): void {
-    this.#body.style.transform = `rotateX(7deg) rotateY(${this.#angle.toFixed(2)}deg)`;
-    for (const glint of this.#glints) glint.style.backgroundPosition = `${(50 + Math.sin((this.#angle * Math.PI) / 180) * 130).toFixed(1)}% 0`;
+  #turn(angle: number): void {
+    this.#angle = angle;
+    this.#body.style.transform = `rotateY(${angle.toFixed(1)}deg)`;
   }
 
   #turnable(): void {
     const { stage } = this;
-    const again = (): void => {
-      cancelAnimationFrame(this.#frame);
-      this.#last = performance.now();
-      this.#frame = requestAnimationFrame(this.#beat);
-    };
     stage.addEventListener('pointerdown', (event) => {
       this.#held = event.clientX;
-      this.#moved = 0;
+      this.#turned = 0;
       stage.setPointerCapture(event.pointerId);
-      again();
     });
     stage.addEventListener('pointermove', (event) => {
       if (this.#held === null) return;
       const by = event.clientX - this.#held;
       this.#held = event.clientX;
-      this.#moved += Math.abs(by);
-      this.#angle += by * 0.9;
+      this.#turned += Math.abs(by);
+      stage.classList.add('cfh-held');
+      this.#turn(this.#angle + by * 0.9);
     });
-    const drop = (): void => {
-      if (this.#held === null) return;
+    const letGo = (): void => {
       this.#held = null;
-      // Let go after a turn, it settles on the side it shows; a press alone turns it over (the click below)
-      if (this.#moved >= 4) this.#aim = Math.round((this.#angle - REST) / 180) * 180;
-      again();
+      stage.classList.remove('cfh-held');
+      // After a turn it settles on the side it shows; a press alone turns it over (the click below)
+      if (this.#turned >= 4) this.#turn(Math.round((this.#angle - REST) / 180) * 180 + REST);
     };
-    stage.addEventListener('pointerup', drop);
-    stage.addEventListener('pointercancel', drop);
-    stage.addEventListener('click', () => {
-      if (this.#moved < 4) this.#aim += 180;
-      this.#moved = 0;
-      again();
+    stage.addEventListener('pointerup', letGo);
+    stage.addEventListener('pointercancel', letGo);
+    stage.addEventListener('click', ({ detail }) => {
+      // A key's click always counts, whatever a finger did before it
+      if (detail && this.#turned >= 4) return;
+      this.#turn(this.#angle + 180);
+      if (!this.#host.kit.isCalm()) for (const glint of this.#glints) glint.animate({ transform: ['translateX(-150%)', 'translateX(250%)'] }, 950);
     });
-  }
-
-  #lie(wobble: number, round: number, lift = 0): void {
-    this.#body.style.transform = `translateY(${(22 - lift).toFixed(1)}%) rotateX(66deg) rotateZ(${round.toFixed(1)}deg) rotateX(${wobble.toFixed(2)}deg) rotateZ(${(-round).toFixed(1)}deg) rotateZ(-14deg)`;
   }
 
   /** It drops and wobbles as a coin does, then lies still. */
   #drop(from: number, time: number): void {
-    if (this.#frame || this.#host.kit.isCalm()) return;
-    const begun = performance.now();
-    const go = (now: number): void => {
-      const at = Math.min(1, (now - begun) / time);
-      this.#lie(from * (1 - at) ** 1.7, 620 * at + 900 * at * at, ((32 * from) / 40) * Math.max(0, 1 - at * 4) ** 2);
-      this.#frame = at < 1 ? requestAnimationFrame(go) : 0;
-    };
-    this.#frame = requestAnimationFrame(go);
+    if (this.#fall?.playState === 'running' || this.#host.kit.isCalm()) return;
+    const steps = Array.from({ length: 73 }, (_, i) => i / 72);
+    const transform = steps.map((at) => lying(from * (1 - at) ** 1.7, 620 * at + 900 * at * at, from * 0.8 * Math.max(0, 1 - at * 4) ** 2));
+    this.#fall = this.#body.animate({ transform }, time);
   }
 }
+
+/** A coin on its side: how far its edge still stands up, where round it does, and how high it is above the ground. */
+const lying = (wobble: number, round: number, lift: number): string =>
+  `translateY(${(22 - lift).toFixed(1)}%) rotateX(66deg) rotateZ(${round.toFixed(1)}deg) rotateX(${wobble.toFixed(2)}deg) rotateZ(${(-round - 14).toFixed(1)}deg)`;
 
 /** "+5.95%", with a true minus. */
 const signed = (host: Host, coin: Coin, decimals = 2): string => host.kit.changeOf(coin.change, decimals)?.text ?? '';
@@ -230,45 +187,40 @@ const signed = (host: Host, coin: Coin, decimals = 2): string => host.kit.change
 /** The day's biggest rise beside the day's biggest fall. */
 class Movers implements Drawing {
   readonly #host: Host;
-  readonly #halves: { disc: Disc; name: HTMLElement; change: HTMLElement }[];
+  readonly #halves: { root: HTMLElement; disc: Disc; name: HTMLElement; change: HTMLElement }[];
 
   constructor(host: Host) {
     this.#host = host;
     const { add } = host.kit;
-    host.style(coinCss());
-    host.main.replaceChildren();
+    host.card.setAttribute('aria-label', "Today's biggest rise and fall");
     const day = add(host.main, 'div', 'cfh-day');
     this.#halves = [false, true].map((fallen) => {
-      const half = add(day, 'div', 'cfh-half');
-      const disc = new Disc(host, half, fallen);
-      const words = add(half, 'p', 'cfh-about');
+      const root = add(day, 'div', 'cfh-half');
+      const disc = new Disc(host, root, fallen);
+      const words = add(root, 'p', 'cfh-about');
       add(words, 'small').textContent = `Biggest ${fallen ? 'fall' : 'rise'} today`;
-      return { disc, name: add(words, 'b'), change: add(words, 'strong') };
+      return { root, disc, name: add(words, 'b'), change: add(words, 'strong', `cfh-${fallen ? 'down' : 'up'}`) };
     });
     add(host.main, 'p', 'cfh-hint').textContent = 'Among the 100 largest coins';
   }
 
   paint(coins: Coin[] | null): void {
+    if (!coins) return;
     const { write } = this.#host.kit;
-    this.#host.card.setAttribute('aria-label', "Today's biggest rise and fall");
-    // The answers come in the order they were asked for: the riser, then the faller; on a day without one, that half is empty
-    const up = coins?.find((coin) => (coin.change ?? 0) > 0);
-    const down = coins?.filter((coin) => (coin.change ?? 0) < 0).at(-1);
-    [up, down].forEach((coin, i) => {
-      const half = this.#halves[i];
-      if (!half) return;
-      half.disc.stage.parentElement?.classList.toggle('cfh-nobody', !coin && !!coins);
+    // On a day when none of them rose, or none fell, that half stays empty
+    this.#halves.forEach(({ root, disc, name, change }, i) => {
+      const coin = coins.find((each) => (i ? (each.change ?? 0) < 0 : (each.change ?? 0) > 0));
+      root.classList.toggle('cfh-nobody', !coin);
       if (!coin) return;
-      half.disc.set(coin, '', signed(this.#host, coin, 1));
-      write(half.name, coin.name);
-      half.name.title = coin.name;
-      half.change.className = `cfh-${i ? 'down' : 'up'}`;
-      write(half.change, signed(this.#host, coin));
+      disc.set(coin, signed(this.#host, coin, 1));
+      write(name, coin.name);
+      name.title = coin.name;
+      write(change, signed(this.#host, coin));
     });
   }
 
-  seen(visible: boolean): void {
-    for (const { disc } of this.#halves) disc.seen(visible);
+  fit(): void {
+    // Its styles do it all
   }
 }
 
@@ -280,23 +232,19 @@ class Spinning implements Drawing {
   readonly #symbol: HTMLElement;
   readonly #price: InstanceType<Host['kit']['Price']>;
   readonly #moved: InstanceType<Host['kit']['Moved']>;
-  readonly #say: HTMLElement;
-  #lines: readonly string[] = [];
+  readonly #say: InstanceType<Host['kit']['Say']>;
 
   constructor(host: Host) {
     this.#host = host;
-    const { add, Moved, Price } = host.kit;
-    host.style(coinCss());
-    host.card.classList.add('cfh-spin');
-    host.main.replaceChildren();
-    this.#disc = new Disc(host, host.main, false);
+    const { add, Moved, Price, Say } = host.kit;
+    this.#disc = new Disc(host, host.main, false, '24 hours');
     const beside = add(host.main, 'div', 'cfh-beside');
     const name = add(beside, 'p', 'cfh-whose');
     this.#title = add(name, 'b', 'cfh-title');
     this.#symbol = add(name, 'span', 'cfh-sym');
-    this.#price = new Price(beside, 'cfh-fig', { split: true, lengths: [9, 13] });
+    this.#price = new Price(beside, 'cfh-fig', { split: true, lengths: [11, 15] });
     this.#moved = new Moved(beside, '24h');
-    this.#say = add(beside, 'p', 'cfh-say');
+    this.#say = new Say(beside);
   }
 
   paint(coins: Coin[] | null, again: boolean): void {
@@ -305,7 +253,7 @@ class Spinning implements Drawing {
     const host = this.#host;
     const { write, changeOf, dayLine } = host.kit;
     host.card.setAttribute('aria-label', `${coin.name} price`);
-    this.#disc.set(coin, '24 hours', signed(host, coin, 1));
+    this.#disc.set(coin, signed(host, coin, 1));
     write(this.#title, coin.name);
     this.#title.title = coin.name;
     write(this.#symbol, coin.symbol);
@@ -313,25 +261,17 @@ class Spinning implements Drawing {
     this.#price.set(coin, host.whole(), again);
     this.#moved.root.hidden = host.hides('change');
     this.#moved.set(changeOf(coin.change));
-    this.#say.hidden = host.hides('sentence');
-    this.#lines = dayLine(coin) ?? [''];
-    this.fit();
+    this.#say.root.hidden = host.hides('sentence');
+    this.#say.set(dayLine(coin));
   }
 
-  /** The longest way to say it that has room. */
-  fit(): void {
-    const { write } = this.#host.kit;
-    const fits = this.#lines.find((words) => {
-      write(this.#say, words);
-      return this.#say.scrollWidth <= this.#say.clientWidth;
-    });
-    write(this.#say, fits ?? this.#lines.at(-1) ?? '');
-  }
-
-  seen(visible: boolean): void {
-    this.#disc.seen(visible);
+  fit(afresh: boolean): void {
+    this.#say.fit(afresh);
   }
 }
 
-const draw: Draw = (host) => (host.card.classList.contains('cfh-movers') ? new Movers(host) : new Spinning(host));
-(customElements.get('coinfenla-movers') as unknown as { hand(file: 'coin', draw: Draw): void } | undefined)?.hand('coin', draw);
+const draw: Draw = (host) => {
+  host.style(coinCss());
+  return host.card.classList.contains('cfh-movers') ? new Movers(host) : new Spinning(host);
+};
+(document.currentScript as Carrier).draw = draw;

@@ -42,7 +42,9 @@ export class CoinfenlaConverter extends Widget {
     equals.setAttribute('aria-hidden', 'true');
     // Not a label round both: a tap on the picker must not go to the field under it.
     const worth = add(pair, 'div');
-    this.#currency = add(add(worth, 'span', 'cfh-lab'), 'select');
+    const lab = add(worth, 'span', 'cfh-lab');
+    this.#currency = add(lab, 'select');
+    add(lab, 'span', 'cfh-more-mark');
     this.#currency.setAttribute('aria-label', 'Currency');
     this.#unlisted = add(this.#currency, 'option');
     this.#unlisted.disabled = true;

@@ -1,12 +1,13 @@
 /**
- * CoinFenla widgets, version 2: <coinfenla-price>, <coinfenla-ticker>, <coinfenla-list> and <coinfenla-converter>.
+ * CoinFenla widgets, version 2: <coinfenla-price>, <coinfenla-chart>, <coinfenla-ticker>, <coinfenla-list>, <coinfenla-movers>
+ * and <coinfenla-converter>.
  *
  * Framework-free, no dependencies, Shadow DOM. Every word from the server is written with textContent, never as HTML; the
  * one link is the page's own, and logos only load from /coin-logos/ on widgets.coinfenla.com. Each element is defined once,
  * even when the script loads twice; in a browser without what they need, the page keeps its plain link.
  */
 import { CoinfenlaConverter } from './converter';
-import { CoinfenlaChart, CoinfenlaMovers } from './late';
+import { CoinfenlaChart, CoinfenlaMovers } from './drawn';
 import { CoinfenlaList } from './list';
 import { CoinfenlaPrice } from './price';
 import { CoinfenlaTicker } from './ticker';

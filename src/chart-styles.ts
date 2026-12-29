@@ -1,21 +1,9 @@
 /** The chart's rules, in its own file with it. Only names of its own: the rest is the first script's sheet. */
 const css = /* css */ `
-.cfh-chart {
-  height: 430px;
-}
-.cfh-chart.cfh-box {
-  height: 456px;
-}
-.cfh-chart {
-  display: flex;
-  flex-direction: column;
-}
 .cfh-chart .cfh-main {
   display: flex;
-  flex: 1;
   flex-direction: column;
   gap: 6px;
-  min-height: 0;
 }
 .cfh-top {
   display: flex;
@@ -58,7 +46,7 @@ const css = /* css */ `
   cursor: pointer;
 }
 .cfh-seg button[aria-pressed='true'] {
-  box-shadow: 0 0 0 1.5px var(--cfh-ink);
+  box-shadow: 0 0 0 1px var(--cfh-muted);
   font-weight: 650;
 }
 .cfh-seg button:focus-visible,
@@ -66,14 +54,10 @@ const css = /* css */ `
   outline: 2px solid var(--cfh-ink);
   outline-offset: 2px;
 }
-.cfh-read {
-  overflow: hidden;
+.cfh-chart .cfh-say {
   height: 22px;
-  margin: 0;
   font-size: 15px;
   line-height: 22px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .cfh-plot {
   position: relative;
@@ -148,7 +132,7 @@ const css = /* css */ `
     padding: 0 7px;
     font-size: 13px;
   }
-  .cfh-read {
+  .cfh-chart .cfh-say {
     font-size: 14px;
   }
 }
