@@ -268,7 +268,7 @@ class Chart implements Drawing {
     const marks = candled ? steps(low, top, times, (value) => Math.abs(y(value) - y(coin.price)) > 18) : [];
     const label = (value: number): string => this.#step(value, times ? [value] : marks, coin.currency);
     const now = money(coin.price);
-    const margin = candled ? Math.ceil(Math.max(broad(now, 'cfh-tag') + 14, ...marks.map((value) => broad(label(value), 'cfh-axis') + 10))) : 0;
+    const margin = candled ? Math.ceil(Math.max(broad(now, 'cfh-tag') + 14, ...marks.map((value) => broad(label(value), 'cfh-axis') + 12))) : 0;
     const room = wide - margin;
     const step = room / candles.length;
     const x = (i: number): number => (candled ? (i + 0.5) * step : (i * room) / (candles.length - 1));
@@ -279,7 +279,7 @@ class Chart implements Drawing {
     if (candled) {
       for (const value of marks) {
         svg(picture, 'line', { class: 'cfh-grid', x1: '0', x2: String(room), y1: y(value).toFixed(1), y2: y(value).toFixed(1) });
-        text(label(value), 'cfh-axis', wide, y(value) + 4, 'end');
+        text(label(value), 'cfh-axis', wide - 3, y(value) + 4, 'end');
       }
       const body = Math.max(1.5, step * 0.62);
       const both = { up: '', down: '' };

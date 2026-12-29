@@ -4,7 +4,7 @@ Crypto prices for any website, in your site's own font and colours, with one lin
 
 [Demo and builder](https://coinfenla.github.io/coinfenla-widget/) · [CoinFenla](https://www.coinfenla.com) · [MIT licence](LICENSE)
 
-![The same widgets on four sites: a white one with a serif font, a dark one, a warm one and one on a colour gradient. On each they have the site's own font and colours.](docs/img/widgets.png)
+![The widgets on four sites. On a dark one a chart with candles, on a white one a ticker, on a colour gradient the day's ups and downs as two coins in 3D, one standing and one fallen, and on a warm one a price, a list and a converter in rupees. On each they have the site's own font and colours.](docs/img/widgets.png)
 
 - **One link, and your visitors stay with you.** A ticker of ten coins puts one link on your page, not twenty. A coin in a list opens right there, on your page.
 - **It looks like your site.** The widgets take your font and your colours by themselves, on a white, a dark or a coloured page, and follow your page when it changes its theme.
@@ -207,13 +207,13 @@ The prices are for showing, not for trading. Any website may show them with the 
 `2.js` is always the latest version 2: fixes and additions reach your page without a change in your code. To stay on one exact file, name its version and its hash; the browser then refuses any other file, and you update by hand:
 
 ```html
-<script async src="https://widgets.coinfenla.com/2.1.0.js" integrity="sha384-ylMuynp4K03OgpsPyttypA2GQG4cOahMTLV5VpitllDOSteaCN9zroiICzCIx9UB" crossorigin="anonymous"></script>
+<script async src="https://widgets.coinfenla.com/2.1.0.js" integrity="sha384-CXvjtrLPIaqzWBjNb95h7sOdnl+Vm7dCmINJ3Vdzp2i8TZoXviNS8jMhvWM8VqM3" crossorigin="anonymous"></script>
 ```
 
 The same file is on jsDelivr, from this repository's release:
 
 ```html
-<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.1.0/dist/coinfenla-widget.js" integrity="sha384-ylMuynp4K03OgpsPyttypA2GQG4cOahMTLV5VpitllDOSteaCN9zroiICzCIx9UB" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.1.0/dist/coinfenla-widget.js" integrity="sha384-CXvjtrLPIaqzWBjNb95h7sOdnl+Vm7dCmINJ3Vdzp2i8TZoXviNS8jMhvWM8VqM3" crossorigin="anonymous"></script>
 ```
 
 Or copy the files in `dist/` to your own site and load `coinfenla-widget.js` from there. It looks for the two others, the chart's and the coins', beside itself and then at `widgets.coinfenla.com`, and takes only the ones it was built with. The code is yours to change under the MIT licence (`npm run build` makes your own file); the prices still come from `widgets.coinfenla.com`, with the credit beside them.
