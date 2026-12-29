@@ -128,16 +128,28 @@ for (const [width, row, ticker] of [
         for (let i = 0; i < 100 && !wanted.every(([, node]) => settled(node)); i++) await new Promise((resolve) => setTimeout(resolve, 100));
         const waiting = wanted.filter(([, node]) => !settled(node)).length;
         if (waiting) throw new Error(`${String(waiting)} widgets never got their prices`);
-        const found: Record<string, number[]> = {};
-        for (const [kind, node] of wanted) {
-          const height = Math.round(node.getBoundingClientRect().height * 10) / 10;
-          if (!found[kind]?.includes(height)) (found[kind] ??= []).push(height);
-        }
-        return found;
+        const measure = (): Record<string, number[]> => {
+          const found: Record<string, number[]> = {};
+          for (const [kind, node] of wanted) {
+            const height = Math.round(node.getBoundingClientRect().height * 10) / 10;
+            if (!found[kind]?.includes(height)) (found[kind] ??= []).push(height);
+          }
+          return found;
+        };
+        const plain = measure();
+        // A site that has its bold letters from another font than its plain ones: they stand higher in a line.
+        const face = (more: string): string => `@font-face { font-family: Two; src: local("Georgia"), local("Liberation Serif"), local("DejaVu Serif"), local("Times New Roman"); ${more} }`;
+        const sheet = document.createElement('style');
+        sheet.textContent = `${face('font-weight: 100 500')} ${face('font-weight: 600 900; size-adjust: 130%')} main { font-family: Two, serif }`;
+        document.head.append(sheet);
+        await Promise.all([document.fonts.load('16px Two'), document.fonts.load('700 16px Two')]);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+        return [plain, measure()];
       },
       { width, coins: COINS, api: API },
     );
-    expect(heights).toEqual({ card: [256], row: [row], converter: [104], list: [5 * 54 + 30], ticker: [ticker] });
+    const right = { card: [256], row: [row], converter: [104], list: [5 * 54 + 30], ticker: [ticker] };
+    expect(heights).toEqual([right, right]);
   });
 }
 
@@ -404,7 +416,7 @@ test('old prices or a missing rate take no room from the prices beside them', as
 });
 
 test("the site's link is the credit also when an editor has wrapped it", async ({ page }) => {
-  await site(page, `<coinfenla-price coin="bitcoin" api="${API}"><p>Data by <strong><a href="http://www.coinfenla.com/price/bitcoin">CoinFenla</a></strong></p></coinfenla-price>`, 'p { margin: 40px }');
+  await site(page, `<coinfenla-price coin="bitcoin" api="${API}"><p>Data by <strong style="font-size: 20px"><a href="http://www.coinfenla.com/price/bitcoin">CoinFenla</a></strong></p></coinfenla-price>`, 'p { margin: 40px }');
   await ready(page);
   expect(await links(page)).toEqual([{ href: 'http://www.coinfenla.com/price/bitcoin', rel: '', seen: true }]);
   await expect(page.getByText('Data by CoinFenla')).toBeVisible();
@@ -639,14 +651,15 @@ test('an amount too long for its place gets smaller until it is whole, but never
   const letters = async (field: Locator): Promise<number> => Number.parseFloat(await style(field, 'font-size'));
   const whole = (): Promise<boolean> => worth.evaluate((node) => node.scrollWidth <= node.clientWidth);
   await expect(worth).toHaveValue('45,49,323.94');
-  expect(await whole()).toBe(true);
+  // Fitted right before the browser draws, so a moment after the value is there.
+  await expect.poll(whole).toBe(true);
   expect(await letters(worth)).toBeLessThan(23);
   expect(await letters(amount)).toBe(await letters(worth));
   await amount.fill('0.001');
   await expect(worth).toHaveValue('4,549.32');
-  expect([await whole(), await letters(worth)]).toEqual([true, 23]);
+  await expect.poll(async () => [await whole(), await letters(worth)]).toEqual([true, 23]);
   await amount.fill('1234567');
-  expect(await letters(worth)).toBe(16);
+  await expect.poll(() => letters(worth)).toBe(16);
 });
 
 test("shows a coin's logo from the widgets' own host, and its first letter where there is none", async ({ page }) => {

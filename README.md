@@ -179,13 +179,13 @@ The prices are for showing, not for trading. Any website may show them with the 
 `2.js` is always the latest version 2: fixes and additions reach your page without a change in your code. To stay on one exact file, name its version and its hash; the browser then refuses any other file, and you update by hand:
 
 ```html
-<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-cOM2+2NS7vduRTpKbR5k7zc53t7Mbjeunj1EZjiP7QNEOL5aTZangW/qyk2jpFws" crossorigin="anonymous"></script>
+<script async src="https://widgets.coinfenla.com/2.0.0.js" integrity="sha384-f5wFmssRnGuZxA3ZcaG3DpqdlHPOom4rwB2lgooEePeQyirS87PTBYSLHtGilwic" crossorigin="anonymous"></script>
 ```
 
 The same file is on jsDelivr, from this repository's release:
 
 ```html
-<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-cOM2+2NS7vduRTpKbR5k7zc53t7Mbjeunj1EZjiP7QNEOL5aTZangW/qyk2jpFws" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.0.0/dist/coinfenla-widget.js" integrity="sha384-f5wFmssRnGuZxA3ZcaG3DpqdlHPOom4rwB2lgooEePeQyirS87PTBYSLHtGilwic" crossorigin="anonymous"></script>
 ```
 
 Or copy `dist/coinfenla-widget.js` to your own site and load it from there. The code is yours to change under the MIT licence (`npm run build` makes your own file); the prices still come from `widgets.coinfenla.com`, with the credit beside them.

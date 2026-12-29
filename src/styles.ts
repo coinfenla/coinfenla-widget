@@ -154,7 +154,7 @@ export const css = /* css */ `
   display: inline-flex;
   flex: none;
   align-items: center;
-  min-height: 24px;
+  height: 24px;
   margin-left: auto;
   white-space: pre;
 }
@@ -243,9 +243,9 @@ export const css = /* css */ `
   font-weight: 600;
   letter-spacing: 0;
 }
-/* Smaller letters in a line would make it higher, by the font: these take no height of their own. */
+/* Smaller or lighter letters in a line would make it higher, by the font: these take no height of their own. */
 .cfh-fig small,
-.cfh-arrow {
+.cfh-chg * {
   line-height: 0;
 }
 .cfh-chg {

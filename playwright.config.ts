@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: 'test/browser',
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: `http://localhost:${pages}` },
   webServer: {
     command: 'node test/browser/servers.mjs',

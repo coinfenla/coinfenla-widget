@@ -28,7 +28,7 @@ describe('the stylesheet', () => {
 
   it('names no font size below 12 px, and gives what is tapped 24 px or more', () => {
     for (const [, size] of css.matchAll(/font-size: ([\d.]+)px/g)) expect(Number(size)).toBeGreaterThanOrEqual(12);
-    for (const rule of [/\.cfh-ctl button \{[^}]*height: (\d+)px/, /\.cfh-item \{[^}]*min-height: (\d+)px/, /\.cfh-lab select \{[^}]*height: (\d+)px/, /\.cfh-by \{[^}]*min-height: (\d+)px/]) {
+    for (const rule of [/\.cfh-ctl button \{[^}]*height: (\d+)px/, /\.cfh-item \{[^}]*min-height: (\d+)px/, /\.cfh-lab select \{[^}]*height: (\d+)px/, /\.cfh-by \{[^}]*height: (\d+)px/]) {
       expect(Number(rule.exec(css)?.[1]), String(rule)).toBeGreaterThanOrEqual(24);
     }
   });
