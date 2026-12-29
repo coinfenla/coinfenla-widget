@@ -64,5 +64,8 @@ export const box = async (locator: Locator): Promise<{ x: number; y: number; wid
   if (!found) throw new Error('not on the page');
   return found;
 };
+/** The key to the next control. Safari on a Mac passes over buttons and links with Tab alone, by a setting of its own, and stops at each with Option held. */
+export const nextKey = (browserName: string): string => (browserName === 'webkit' && process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+
 export const style = (locator: Locator, property: string): Promise<string> =>
   locator.evaluate((node, name) => getComputedStyle(node).getPropertyValue(name), property);

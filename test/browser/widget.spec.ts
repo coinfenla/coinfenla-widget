@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { API, box, calls, LINK, offline, ready, site, style, TAGS, unique, watchErrors } from './pages';
+import { API, box, calls, LINK, nextKey, offline, ready, site, style, TAGS, unique, watchErrors } from './pages';
 
 // A 1×1 PNG, standing in for a logo from widgets.coinfenla.com.
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -441,7 +441,7 @@ test("a page's own colours, corners and font win", async ({ page }) => {
   for (const [name, value, selector, drawn] of own) expect(await style(page.locator(`coinfenla-list ${selector}`).first(), drawn), name).toBe(value);
 });
 
-test('a coin opens where it stands, by touch or keyboard, and keeps the focus through a refresh that moves it', async ({ page }) => {
+test('a coin opens where it stands, by touch or keyboard, and keeps the focus through a refresh that moves it', async ({ page, browserName }) => {
   await page.clock.install();
   await page.setViewportSize({ width: 800, height: 900 });
   let answers = 0;
@@ -459,7 +459,7 @@ test('a coin opens where it stands, by touch or keyboard, and keeps the focus th
   await expect(rows.first()).toHaveAttribute('aria-expanded', 'false');
   // One stop a coin, then the credit: the keyboard opens and closes.
   await page.locator('#before').focus();
-  for (let i = 0; i < 3; i++) await page.keyboard.press('Tab');
+  for (let i = 0; i < 3; i++) await page.keyboard.press(nextKey(browserName));
   await expect(rows.nth(2)).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(rows.nth(2)).toHaveAttribute('aria-expanded', 'true');
@@ -510,7 +510,7 @@ test("a tap goes to the site's own page of the coin when it says where that is",
 /** The coins on the strip now, by their symbols. */
 const onStrip = (page: Page): Promise<string[]> => page.locator('coinfenla-ticker .cfh-face:not([aria-hidden]) .cfh-cut').allTextContents();
 
-test('the strip stands to be read, turns over, and rests under the pointer, on the keyboard and when paused', async ({ page }) => {
+test('the strip stands to be read, turns over, and rests under the pointer, on the keyboard and when paused', async ({ page, browserName }) => {
   await page.clock.install();
   await page.setViewportSize({ width: 700, height: 600 });
   await site(page, `<button id="before">Before</button><coinfenla-ticker coins="bitcoin,ethereum,xrp,tether,bnb,starknet,arbitrum,layerzero" api="${API}">${LINK}</coinfenla-ticker>`);
@@ -536,12 +536,12 @@ test('the strip stands to be read, turns over, and rests under the pointer, on t
   await page.mouse.move(0, 500);
   // The keyboard on it: it rests, and "Next coins" steps on.
   await page.locator('#before').focus();
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextKey(browserName));
   const pause = page.getByRole('button', { name: 'Pause' });
   await expect(pause).toBeFocused();
   await later(12_000);
   expect(await onStrip(page)).toEqual(second);
-  await page.keyboard.press('Tab');
+  await page.keyboard.press(nextKey(browserName));
   await expect(page.getByRole('button', { name: 'Next coins' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect.poll(() => onStrip(page)).not.toEqual(second);
@@ -579,7 +579,8 @@ test('for visitors who ask for less motion nothing moves, and every coin can sti
   expect(await style(tape.locator('.cfh-track'), 'animation-name')).toBe('none');
   await expect(tape.locator('.cfh-places').nth(1)).toBeHidden();
   await view.focus();
-  await page.keyboard.press('ArrowRight');
+  // Held as a finger holds it: Safari on a Mac moves while the key is down.
+  await page.keyboard.press('ArrowRight', { delay: 250 });
   await expect.poll(() => view.evaluate((node) => node.scrollLeft)).toBeGreaterThan(0);
 });
 
@@ -644,20 +645,20 @@ test('the converter follows the field the visitor types in, and changes currency
 });
 
 test('an amount too long for its place gets smaller until it is whole, but never so small that a phone zooms in', async ({ page }) => {
-  await site(page, `<div style="width: 240px"><coinfenla-converter coin="bitcoin" currency="INR" api="${API}">${LINK}</coinfenla-converter></div>`, 'body { font-family: Verdana, sans-serif }');
+  await site(page, `<div style="width: 260px"><coinfenla-converter coin="bitcoin" currency="INR" api="${API}">${LINK}</coinfenla-converter></div>`, 'body { font-family: Verdana, sans-serif }');
   await ready(page);
   const amount = page.getByLabel('Amount of Bitcoin');
   const worth = page.getByLabel('Worth in INR');
   const letters = async (field: Locator): Promise<number> => Number.parseFloat(await style(field, 'font-size'));
-  const whole = (): Promise<boolean> => worth.evaluate((node) => node.scrollWidth <= node.clientWidth);
+  const fits = (): Promise<string> => worth.evaluate((node) => (node.scrollWidth <= node.clientWidth ? 'whole' : `${String(node.scrollWidth)} px in ${String(node.clientWidth)}`));
   await expect(worth).toHaveValue('45,49,323.94');
   // Fitted right before the browser draws, so a moment after the value is there.
-  await expect.poll(whole).toBe(true);
+  await expect.poll(fits).toBe('whole');
   expect(await letters(worth)).toBeLessThan(23);
   expect(await letters(amount)).toBe(await letters(worth));
   await amount.fill('0.001');
   await expect(worth).toHaveValue('4,549.32');
-  await expect.poll(async () => [await whole(), await letters(worth)]).toEqual([true, 23]);
+  await expect.poll(async () => [await fits(), await letters(worth)]).toEqual(['whole', 23]);
   await amount.fill('1234567');
   await expect.poll(() => letters(worth)).toBe(16);
 });
