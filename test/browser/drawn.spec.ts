@@ -46,7 +46,7 @@ for (const font of ['Georgia, serif', 'Verdana, sans-serif', '"Courier New", mon
             const texts = [...(root?.querySelectorAll('.cfh-plot text') ?? [])].map((node) => [node.textContent, node.getBoundingClientRect()] as const);
             if (texts.length < 4) say(`${texts.length} words in the plot`);
             texts.forEach(([words, at], i) => {
-              if (plot && (at.left < plot.left - 1 || at.right > plot.right + 1 || at.top < plot.top - 1 || at.bottom > plot.bottom + 2)) say(`"${words}" sticks out`);
+              if (plot && (at.left < plot.left - 1 || at.right > plot.right + 1 || at.top < plot.top - 1 || at.bottom > plot.bottom + 2)) say(`"${words}" sticks out by ${[plot.left - at.left, at.right - plot.right, plot.top - at.top, at.bottom - plot.bottom].map((by) => by.toFixed(1)).join()}`);
               for (const [others, by] of texts.slice(i + 1)) {
                 const over = [Math.min(at.right, by.right) - Math.max(at.left, by.left), Math.min(at.bottom, by.bottom) - Math.max(at.top, by.top)];
                 // A line of letters is higher than its figures: a few pixels of that may meet

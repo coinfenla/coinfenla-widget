@@ -90,7 +90,7 @@ Everything is an attribute, and nothing has to be set.
 | `size` | price | `row` for a single line, `coin` for the coin in 3D beside its price. |
 | `mode` | chart | `advanced` to open with candles. |
 | `period` | chart | What it opens with: `24h` (unless you say so), `7d`, `1m`, `1y` or `all`. |
-| `currency` | all | `USD` (unless you say so), `EUR` `GBP` `JPY` `CNY` `INR` `AUD` `CHF`, or `auto` for each visitor's own. |
+| `currency` | all but the ups and downs | `USD` (unless you say so), `EUR` `GBP` `JPY` `CNY` `INR` `AUD` `CHF`, or `auto` for each visitor's own. |
 | `hide` | price, chart, ticker, list | What to leave out, with commas: `logo`, `symbol` (the short name), `cents`, `change`, `sentence`, `line` (the line with stops), `week` (a list's 7-day line). A chart leaves out its logo, short name and cents. |
 | `link` | list | Your own page for a coin, with `{coin}` where its name goes: `link="/coins/{coin}"`. A tap then goes there. |
 | `tap` | list | `none`: a tap does nothing. |
@@ -207,13 +207,13 @@ The prices are for showing, not for trading. Any website may show them with the 
 `2.js` is always the latest version 2: fixes and additions reach your page without a change in your code. To stay on one exact file, name its version and its hash; the browser then refuses any other file, and you update by hand:
 
 ```html
-<script async src="https://widgets.coinfenla.com/2.1.0.js" integrity="sha384-sKjGb1iSwKz3Z+vG8fRHV8Jlks8F4527R9cPN4zgWSwQy6dUpt2q/Uz1Xo5PusJu" crossorigin="anonymous"></script>
+<script async src="https://widgets.coinfenla.com/2.1.0.js" integrity="sha384-ylMuynp4K03OgpsPyttypA2GQG4cOahMTLV5VpitllDOSteaCN9zroiICzCIx9UB" crossorigin="anonymous"></script>
 ```
 
 The same file is on jsDelivr, from this repository's release:
 
 ```html
-<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.1.0/dist/coinfenla-widget.js" integrity="sha384-sKjGb1iSwKz3Z+vG8fRHV8Jlks8F4527R9cPN4zgWSwQy6dUpt2q/Uz1Xo5PusJu" crossorigin="anonymous"></script>
+<script async src="https://cdn.jsdelivr.net/gh/coinfenla/coinfenla-widget@2.1.0/dist/coinfenla-widget.js" integrity="sha384-ylMuynp4K03OgpsPyttypA2GQG4cOahMTLV5VpitllDOSteaCN9zroiICzCIx9UB" crossorigin="anonymous"></script>
 ```
 
 Or copy the files in `dist/` to your own site and load `coinfenla-widget.js` from there. It looks for the two others, the chart's and the coins', beside itself and then at `widgets.coinfenla.com`, and takes only the ones it was built with. The code is yours to change under the MIT licence (`npm run build` makes your own file); the prices still come from `widgets.coinfenla.com`, with the credit beside them.

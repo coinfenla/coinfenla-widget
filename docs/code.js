@@ -62,6 +62,8 @@ export function attributesOf(choice) {
   const { widget, size, mode, period, coin, coins = [], show, count, currency, hide = [], tap, link, move, look, box, width } = choice;
   const list = widget === 'list';
   const ticker = widget === 'ticker';
+  // The ups and downs show no price, and have nothing to leave out
+  const priced = widget !== 'movers';
   /** @type {[string, string | number | false | undefined][]} */
   const all = [
     ['coin', isOne(choice) && (coin || 'bitcoin')],
@@ -71,8 +73,8 @@ export function attributesOf(choice) {
     ['size', widget === 'price' && size],
     ['mode', widget === 'chart' && mode !== 'simple' && mode],
     ['period', widget === 'chart' && period !== '24h' && period],
-    ['currency', currency !== 'USD' && currency],
-    ['hide', hide.join(',')],
+    ['currency', priced && currency !== 'USD' && currency],
+    ['hide', priced && hide.join(',')],
     ['link', list && link],
     ['tap', list && !link && tap],
     ['move', ticker && move],

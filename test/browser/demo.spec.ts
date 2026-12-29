@@ -68,7 +68,7 @@ test('the builder shows what its code says, and names only what was changed', as
   expect(await written()).toContain('<coinfenla-price coin="ethereum" size="coin" currency="INR" hide="cents,sentence" style="display:block;min-height:200px">');
   await field('widget').selectOption('movers');
   await expect(shown.locator('.cfh-about b')).toHaveText(['Venice Token', 'Starknet']);
-  expect(await written()).toContain('<coinfenla-movers currency="INR" style="display:block;min-height:300px">Data by <a href="https://www.coinfenla.com/"');
+  expect(await written()).toContain('<coinfenla-movers style="display:block;min-height:300px">Data by <a href="https://www.coinfenla.com/"');
   // The site's own colours: touching one chooses it, and one that is hard to read is named.
   await page.getByText('My own colours, corners and font').click();
   await field('ink').fill('#dddddd');

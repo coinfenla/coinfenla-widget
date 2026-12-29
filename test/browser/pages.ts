@@ -24,9 +24,9 @@ export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
-    // Browsers log every 4xx or 5xx answer and every refused logo; the error answers are part of these tests.
+    // Browsers log every 4xx or 5xx answer and every refused logo, Firefox in words of its own; the error answers are part of these tests.
     const text = message.text();
-    if (message.type() === 'error' && !text.startsWith('Failed to load resource')) errors.push(text);
+    if (message.type() === 'error' && !text.startsWith('Failed to load resource') && !/Cross-Origin Request Blocked: .*\/coin-logos\//.test(text)) errors.push(text);
   });
   page.on('dialog', (dialog) => {
     errors.push(`dialog: ${dialog.message()}`);

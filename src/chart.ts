@@ -305,13 +305,14 @@ class Chart implements Drawing {
       svg(picture, 'path', { class: `cfh-line cfh-${way}`, d: drawn });
     }
     const [atTop, atLow] = [highs.indexOf(top), lows.indexOf(low)];
-    /** Over or under its candle, moved in where an edge is near. */
-    const mark = (words: string, i: number, at: number): void => {
+    /** Over or under its candle, moved in where an edge is near; in a narrow place a long price stands alone, or the word does. */
+    const mark = (name: string, price: string, i: number, at: number): void => {
+      const words = [`${name} ${price}`, price].find((each) => broad(each, 'cfh-peak') + 4 <= room) ?? name;
       const half = broad(words, 'cfh-peak') / 2 + 2;
       text(words, 'cfh-peak', Math.max(half, Math.min(room - half, x(i))), at, 'middle');
     };
-    mark(`High ${money(top)}`, atTop, y(top) - 6);
-    mark(`Low ${money(low)}`, atLow, y(low) + 15);
+    mark('High', money(top), atTop, y(top) - 6);
+    mark('Low', money(low), atLow, y(low) + 15);
     let edge = -Infinity;
     for (const [i, words] of dates(candles, period, Math.max(2, Math.floor(room / 76)))) {
       const half = broad(words, 'cfh-axis') / 2 + 2;

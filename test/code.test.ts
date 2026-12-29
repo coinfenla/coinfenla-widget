@@ -52,7 +52,7 @@ describe('the code a site pastes', () => {
     expect(attributesOf({ widget: 'chart', coin: 'xrp', mode: 'simple', period: '24h', size: 'coin', count: 5 })).toEqual([['coin', 'xrp']]);
     expect(attributesOf({ widget: 'chart', mode: 'advanced', period: '1y', currency: 'INR' })).toEqual([['coin', 'bitcoin'], ['mode', 'advanced'], ['period', '1y'], ['currency', 'INR']]);
     expect(attributesOf({ widget: 'price', size: 'coin', mode: 'advanced', period: '7d' })).toEqual([['coin', 'bitcoin'], ['size', 'coin']]);
-    expect(attributesOf({ ...all, widget: 'movers' })).toEqual([['currency', 'auto'], ['hide', 'week,cents'], ['box', 'outline'], ['width', '320']]);
+    expect(attributesOf({ ...all, widget: 'movers' })).toEqual([['box', 'outline'], ['width', '320']]);
   });
 
   it("carries the site's own pages, colours and font, written so that no page breaks", () => {
