@@ -41,22 +41,22 @@ const css = /* css */ `
   background: color-mix(in oklab, var(--rim), black 16%);
   box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--rim), white 24%);
 }
-.cfh-face,
-.cfh-back {
+.cfh-heads,
+.cfh-tails {
   overflow: hidden;
   backface-visibility: hidden;
 }
-.cfh-face {
+.cfh-heads {
   background: #fff;
 }
-.cfh-face::after {
+.cfh-heads::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;
   box-shadow: inset 0 0 0 4px color-mix(in oklab, var(--rim), white 26%), inset 0 0 0 5px color-mix(in oklab, var(--rim), black 14%);
 }
-.cfh-face img {
+.cfh-heads img {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -66,7 +66,7 @@ const css = /* css */ `
   object-fit: cover;
   pointer-events: none;
 }
-.cfh-face b {
+.cfh-heads b {
   display: grid;
   place-items: center;
   height: 100%;
@@ -74,7 +74,7 @@ const css = /* css */ `
   color: #fff;
   font-size: calc(var(--size) * 0.46);
 }
-.cfh-back {
+.cfh-tails {
   display: grid;
   place-items: center;
   background: radial-gradient(circle at 50% 45%, color-mix(in oklab, var(--rim), black 24%), color-mix(in oklab, var(--rim), black 44%) 74%);
@@ -194,7 +194,7 @@ const css = /* css */ `
 .cfh-beside .cfh-fig {
   line-height: 38px;
 }
-.cfh-who {
+.cfh-whose {
   display: flex;
   align-items: baseline;
   gap: 8px;

@@ -90,9 +90,9 @@ class Disc {
     this.#body = add(this.stage, 'span', 'cfh-disc');
     for (let i = 0; i < LAYERS; i++) add(this.#body, 'i').style.transform = `translateZ(${i - (LAYERS - 1) / 2}px)`;
     const side = `translateZ(${(LAYERS + 1) / 2}px)`;
-    this.#face = add(this.#body, 'span', 'cfh-face');
+    this.#face = add(this.#body, 'span', 'cfh-heads');
     this.#face.style.transform = side;
-    this.#back = add(this.#body, 'span', 'cfh-back');
+    this.#back = add(this.#body, 'span', 'cfh-tails');
     this.#back.style.transform = `rotateY(180deg) ${side}`;
     this.#glints = [this.#face, this.#back].map((face) => add(face, 'span', 'cfh-glint'));
     add(this.stage, 'span', 'cfh-shadow');
@@ -291,7 +291,7 @@ class Spinning implements Drawing {
     host.main.replaceChildren();
     this.#disc = new Disc(host, host.main, false);
     const beside = add(host.main, 'div', 'cfh-beside');
-    const name = add(beside, 'p', 'cfh-who');
+    const name = add(beside, 'p', 'cfh-whose');
     this.#title = add(name, 'b', 'cfh-title');
     this.#symbol = add(name, 'span', 'cfh-sym');
     this.#price = new Price(beside, 'cfh-fig', { split: true, lengths: [9, 13] });

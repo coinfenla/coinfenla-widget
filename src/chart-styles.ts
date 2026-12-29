@@ -97,7 +97,7 @@ const css = /* css */ `
   fill: var(--cfh-muted);
   font-size: 12.5px;
 }
-.cfh-mark {
+.cfh-peak {
   fill: var(--cfh-ink);
   font-size: 12.5px;
   font-weight: 600;

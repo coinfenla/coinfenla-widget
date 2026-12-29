@@ -199,11 +199,11 @@ class Chart implements Drawing {
     this.#draw();
   }
 
-  /** The candles with the price of the moment as the last one's close. */
+  /** The candles with the price of the moment as the last one's close; a price from before that candle opened isn't put into it. */
   #candles(coin: Coin): Candle[] {
     const candles = (this.#shown?.candles ?? []).map((candle) => [...candle] as Candle);
     const last = candles.at(-1);
-    if (last) {
+    if (last && (coin.updatedAt ?? Infinity) >= last[0] * 1000) {
       last[4] = coin.price;
       last[2] = Math.max(last[2], coin.price);
       last[3] = Math.min(last[3], coin.price);
@@ -266,7 +266,7 @@ class Chart implements Drawing {
       return ruler.getComputedTextLength();
     };
     const marks = candled ? steps(low, top, times, (value) => Math.abs(y(value) - y(coin.price)) > 18) : [];
-    const label = (value: number): string => axis(value, times ? [value] : marks, coin.currency);
+    const label = (value: number): string => axis(value, times ? [value] : marks, coin.currency) ?? this.#money(value, coin.currency);
     const now = money(coin.price);
     const margin = candled ? Math.ceil(Math.max(broad(now, 'cfh-tag') + 14, ...marks.map((value) => broad(label(value), 'cfh-axis') + 10))) : 0;
     const room = wide - margin;
@@ -311,8 +311,8 @@ class Chart implements Drawing {
     const [atTop, atLow] = [highs.indexOf(top), lows.indexOf(low)];
     /** Over or under its candle, moved in where an edge is near. */
     const mark = (words: string, i: number, at: number): void => {
-      const half = broad(words, 'cfh-mark') / 2 + 2;
-      text(words, 'cfh-mark', Math.max(half, Math.min(room - half, x(i))), at, 'middle');
+      const half = broad(words, 'cfh-peak') / 2 + 2;
+      text(words, 'cfh-peak', Math.max(half, Math.min(room - half, x(i))), at, 'middle');
     };
     mark(`High ${money(top)}`, atTop, y(top) - 6);
     mark(`Low ${money(low)}`, atLow, y(low) + 15);
@@ -384,7 +384,9 @@ class Chart implements Drawing {
     const drawn = this.#drawn?.candles;
     const first = drawn?.[0];
     if (!first) return [this.#shown?.key === this.#asked ? 'No chart of this coin yet.' : ''];
-    if (period === '24h') return this.#host.kit.dayLine(coin) ?? [''];
+    // What the day means for this coin; until that is known, what it did
+    const day = period === '24h' && this.#host.kit.dayLine(coin);
+    if (day) return day;
     if (period === 'all') return [`From ${this.#money(first[1], coin.currency)} in ${moment(first[0], period)} to ${this.#money(coin.price, coin.currency)} now.`];
     const percent = this.#percent ?? 0;
     if (Math.abs(percent) < 0.5) return [`Back where it was ${SPAN[period]} ago.`];
@@ -422,10 +424,11 @@ function steps(low: number, top: number, times: boolean, free: (value: number) =
   return best;
 }
 
-/** A step's label: as many decimals as the steps need, all the same. */
-function axis(value: number, all: number[], currency: string): string {
+/** A step's label: as many decimals as the steps need, all the same; null where they would be mostly zeros, for a very small price. */
+function axis(value: number, all: number[], currency: string): string | null {
   let digits = 0;
-  while (digits < 12 && all.some((each) => Math.abs(each * 10 ** digits - Math.round(each * 10 ** digits)) > 1e-6 * each * 10 ** digits + 1e-9)) digits++;
+  while (digits < 7 && all.some((each) => Math.abs(each * 10 ** digits - Math.round(each * 10 ** digits)) > 1e-6 * each * 10 ** digits + 1e-9)) digits++;
+  if (digits === 7) return null;
   if (digits === 1) digits = 2;
   return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
@@ -433,30 +436,28 @@ function axis(value: number, all: number[], currency: string): string {
 /** Hours of the visitor's own clock for a day and a week; for longer, days as they are counted everywhere, in UTC. */
 const local = (period: Period): boolean => period === '24h' || period === '7d';
 
-const said = (options: Intl.DateTimeFormatOptions, period: Period, at: number): string =>
-  new Date(at * 1000).toLocaleString('en-GB', local(period) ? options : { ...options, timeZone: 'UTC' });
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const two = (value: number): string => String(value).padStart(2, '0');
+/** The moment, moved so that its UTC parts are the ones to show. */
+const shifted = (at: number, period: Period): Date => new Date((at - (local(period) ? new Date(at * 1000).getTimezoneOffset() * 60 : 0)) * 1000);
 
-const moment = (at: number, period: Period): string =>
-  said(
-    period === '24h'
-      ? { hour: '2-digit', minute: '2-digit' }
-      : period === '7d'
-        ? { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
-        : period === 'all'
-          ? { month: 'short', year: 'numeric' }
-          : { day: 'numeric', month: 'short', year: 'numeric' },
-    period,
-    at,
-  );
+function moment(at: number, period: Period): string {
+  const date = shifted(at, period);
+  const time = `${two(date.getUTCHours())}:${two(date.getUTCMinutes())}`;
+  const month = MONTHS[date.getUTCMonth()] ?? '';
+  const day = `${date.getUTCDate()} ${month}`;
+  if (period === '24h') return time;
+  if (period === '7d') return `${day}, ${time}`;
+  return `${period === 'all' ? month : day} ${date.getUTCFullYear()}`;
+}
 
 /** Whole hours, days, months or years along the foot, as many as have room. */
 function dates(candles: Candle[], period: Period, room: number): [i: number, words: string][] {
   const [first, last] = [candles[0]?.[0] ?? 0, candles.at(-1)?.[0] ?? 0];
   const days = (last - first) / DAY;
   const unit = days < 2 ? 'hour' : days < 75 ? 'day' : days < 900 ? 'month' : 'year';
-  const shift = (at: number): Date => new Date((at - (local(period) ? new Date(at * 1000).getTimezoneOffset() * 60 : 0)) * 1000);
   const count = (at: number): number => {
-    const date = shift(at);
+    const date = shifted(at, period);
     return {
       hour: Math.floor(+date / 36e5),
       day: Math.floor(+date / 864e5),
@@ -471,11 +472,11 @@ function dates(candles: Candle[], period: Period, room: number): [i: number, wor
   return turns
     .filter(([, value]) => value % every === 0)
     .map(([i]) => {
-      const date = shift(candles[i]?.[0] ?? 0);
-      const month = date.toLocaleString('en-GB', { month: 'short', timeZone: 'UTC' });
+      const date = shifted(candles[i]?.[0] ?? 0, period);
+      const month = MONTHS[date.getUTCMonth()] ?? '';
       const words =
         unit === 'hour'
-          ? `${String(date.getUTCHours()).padStart(2, '0')}:00`
+          ? `${two(date.getUTCHours())}:00`
           : unit === 'day'
             ? `${String(date.getUTCDate())} ${month}`
             : unit === 'year' || !date.getUTCMonth()
