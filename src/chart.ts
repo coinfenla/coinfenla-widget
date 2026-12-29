@@ -427,7 +427,8 @@ function steps(low: number, top: number, times: boolean, free: (value: number) =
 /** A step's label: as many decimals as the steps need, all the same; null where they would be mostly zeros, for a very small price. */
 function axis(value: number, all: number[], currency: string): string | null {
   let digits = 0;
-  while (digits < 7 && all.some((each) => Math.abs(each * 10 ** digits - Math.round(each * 10 ** digits)) > 1e-6 * each * 10 ** digits + 1e-9)) digits++;
+  const whole = (value: number): boolean => Math.round(value) > 0 && Math.abs(value - Math.round(value)) < 1e-6 * value;
+  while (digits < 7 && !all.every((each) => whole(each * 10 ** digits))) digits++;
   if (digits === 7) return null;
   if (digits === 1) digits = 2;
   return new Intl.NumberFormat(currency === 'INR' ? 'en-IN' : 'en-US', { style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
