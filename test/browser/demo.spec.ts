@@ -11,8 +11,11 @@ test('the demo shows every widget and state, with no errors', async ({ page }) =
   await expect(page.locator('#cfh-demo-source')).toHaveText(`Every widget on this page asks ${API}.`);
   for (const widget of await page.locator(TAGS).all()) await widget.scrollIntoViewIfNeeded();
   const paper = page.locator('.cfh-demo-sites .cfh-demo-paper');
-  await expect(paper.locator('.cfh-fig')).toHaveText('$48,658.04');
-  await expect(page.locator('.cfh-demo-night .cfh-title')).toHaveText(['Starknet', 'LayerZero', 'Arbitrum', 'XRP', 'Starknet']);
+  await expect(paper.locator('.cfh-fig')).toHaveText(['$48,658.04', '$48,658.04']);
+  await expect(paper.locator('.cfh-line')).toBeVisible();
+  await expect(page.locator('.cfh-demo-night .cfh-title')).toHaveText(['Starknet', 'LayerZero', 'Arbitrum', 'XRP', 'Starknet', 'Ethereum']);
+  await expect(page.locator('.cfh-demo-night .cfh-body')).toHaveCount(2);
+  await expect(page.locator('.cfh-demo-sites .cfh-disc')).toHaveCount(3);
   await expect(page.locator('.cfh-demo-clay .cfh-in').nth(1)).toHaveValue('45,49,323.94');
   const state = (caption: string) => page.locator('figure').filter({ has: page.locator('figcaption', { hasText: caption }) });
   await expect(state('Before the prices').locator('.cfh-card')).toHaveAttribute('data-state', 'loading');
@@ -55,6 +58,17 @@ test('the builder shows what its code says, and names only what was changed', as
   await field('blocks').check();
   await expect(shown.locator('.cfh-cut').first()).toHaveText('STRK');
   expect(await written()).toContain('<coinfenla-ticker show="losers" currency="INR" hide="cents" look="blocks" style=');
+  await field('widget').selectOption('chart');
+  await field('mode').selectOption('advanced');
+  await field('period').selectOption('1y');
+  await expect(shown.locator('.cfh-say')).toHaveText(/^Down 47\.6% in a year\./);
+  expect(await written()).toContain('<coinfenla-chart coin="ethereum" mode="advanced" period="1y" currency="INR" hide="cents" style="display:block;min-height:430px">');
+  await field('widget').selectOption('coin');
+  await expect(shown.locator('.cfh-words')).toHaveText('24 hours−3.2%');
+  expect(await written()).toContain('<coinfenla-price coin="ethereum" size="coin" currency="INR" hide="cents,sentence" style="display:block;min-height:200px">');
+  await field('widget').selectOption('movers');
+  await expect(shown.locator('.cfh-about b')).toHaveText(['Venice Token', 'Starknet']);
+  expect(await written()).toContain('<coinfenla-movers currency="INR" style="display:block;min-height:300px">Data by <a href="https://www.coinfenla.com/"');
   // The site's own colours: touching one chooses it, and one that is hard to read is named.
   await page.getByText('My own colours, corners and font').click();
   await field('ink').fill('#dddddd');
@@ -103,6 +117,9 @@ const CHOICES: Choice[] = (['', 'outline', 'filled'] as const).flatMap((box) => 
   { widget: 'list', box },
   { widget: 'list', coins: ['bitcoin', 'xrp', 'tether'], hide: ['logo', 'symbol'], box },
   { widget: 'converter', coin: 'bitcoin', box },
+  { widget: 'price', size: 'coin', coin: 'bitcoin', box },
+  { widget: 'chart', coin: 'bitcoin', mode: 'advanced', period: '7d', box },
+  { widget: 'movers', box },
 ]);
 
 // A phone's page has 16 px beside its text; 362 and 363, 472 and 473 are the widths where a ticker and a row change.

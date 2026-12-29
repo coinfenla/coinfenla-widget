@@ -61,7 +61,8 @@ let builderApi = api;
 
 /** What the form says, as docs/code.js takes it. */
 function choice() {
-  const widget = form.widget.value === 'row' ? 'price' : form.widget.value;
+  const size = ['row', 'coin'].includes(form.widget.value) ? form.widget.value : '';
+  const widget = size ? 'price' : form.widget.value;
   const own = form.which.value === 'own';
   const shows = [...form.querySelectorAll('[name="part"]')].filter((part) => !part.closest('label').hidden && !part.checked);
   const used = [...form.querySelectorAll('[name="use"]:checked')].map(({ value }) => [value, form[value].value + (value === 'radius' ? 'px' : '')]);
@@ -69,7 +70,9 @@ function choice() {
   const coin = form.coin.value.trim().toLowerCase();
   return {
     widget,
-    size: form.widget.value === 'row' ? 'row' : '',
+    size,
+    mode: form.mode.value,
+    period: form.period.value,
     coin: SLUG.test(coin) ? coin : 'bitcoin',
     coins: own ? slugs.slice(0, 20) : [],
     show: own ? '' : form.which.value,
@@ -158,12 +161,13 @@ find('#cfh-demo-copy').addEventListener('click', () => {
   navigator.clipboard.writeText(find('#cfh-demo-snippet').textContent).then(say('Copied.'), say('Copying failed: select the code and copy it.'));
 });
 
-/** Whether the live prices answer, with all that version 2 shows. */
+/** Whether the live prices and charts answer, with all that this version shows. */
 async function answers() {
   try {
     const response = await realFetch(`${LIVE}/v1/coins?ids=bitcoin&detail=1`, { credentials: 'omit' });
     const { coins } = await response.json();
-    return typeof coins[0].change30d === 'number';
+    const chart = await realFetch(`${LIVE}/v1/chart?coin=bitcoin&period=24h&currency=USD`, { credentials: 'omit' });
+    return typeof coins[0].change30d === 'number' && chart.ok;
   } catch {
     return false;
   }

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crypto price widgets for any website | CoinFenla</title>
-<meta name="description" content="Free crypto price widgets for any website: a price, a ticker, a list and a converter. They take your site's own font and colours and put one link on your page. One script, no account, no cookies.">
+<meta name="description" content="Free crypto widgets for any website: a price, a chart, a ticker, a list, the day's ups and downs in 3D, and a converter. They take your site's own font and colours and put one link on your page. One script, no account, no cookies.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="demo.css">
 <script type="module" src="demo.js"></script>
@@ -12,7 +12,7 @@
 <body>
 <header class="cfh-demo-wrap cfh-demo-head">
   <h1>Crypto prices that look like your site</h1>
-  <p class="cfh-demo-lead">A price, a ticker, a list and a converter for any website. They take your own font and colours by themselves, say in plain words whether a move is a lot, and put one link on your page. One script, free, no account, no cookies.</p>
+  <p class="cfh-demo-lead">A price, a chart, a ticker, a list, the day's ups and downs and a converter, for any website. They take your own font and colours by themselves, say in plain words whether a move is a lot, and put one link on your page. One script, free, no account, no cookies.</p>
   <p><a href="#yours">Make yours</a> · <a href="https://github.com/coinfenla/coinfenla-widget">Source and guide on GitHub</a> · <a href="https://www.coinfenla.com/">CoinFenla</a></p>
   <p id="cfh-demo-source" class="cfh-demo-small">Checking the live prices…</p>
 </header>
@@ -20,7 +20,7 @@
 <main class="cfh-demo-wrap">
   <section aria-labelledby="sites">
     <h2 id="sites">The same widgets on four sites</h2>
-    <p>Nothing is set on them but the coins. Tap a coin in a list: it opens there, on the site it stands on.</p>
+    <p>Nothing is set on them but the coins. Tap a coin in a list: it opens there, on the site it stands on. Press a coin in 3D and it turns over.</p>
     <div class="cfh-demo-sites">
       <div class="cfh-demo-site cfh-demo-paper">
         <div class="cfh-demo-bar"><strong>The Daily Ledger</strong><span>News Opinion Markets</span></div>
@@ -29,6 +29,7 @@
           <div><h3>What two years of saving in bitcoin taught us</h3><p>We bought the same amount every Friday, whatever the news said.</p></div>
           <coinfenla-price coin="bitcoin" api="https://sample.invalid"></coinfenla-price>
         </div>
+        <coinfenla-chart coin="bitcoin" api="https://sample.invalid"></coinfenla-chart>
       </div>
       <div class="cfh-demo-site cfh-demo-night">
         <div class="cfh-demo-bar"><strong>NIGHTSHIFT</strong><span>Trade Learn Community</span></div>
@@ -37,6 +38,7 @@
           <coinfenla-list show="losers" top="4" api="https://sample.invalid"></coinfenla-list>
           <coinfenla-price coin="starknet" api="https://sample.invalid"></coinfenla-price>
         </div>
+        <coinfenla-chart coin="ethereum" mode="advanced" period="7d" api="https://sample.invalid"></coinfenla-chart>
       </div>
       <div class="cfh-demo-site cfh-demo-clay">
         <div class="cfh-demo-bar"><strong>Marigold &amp; Clay</strong><span>Shop Workshops Visit</span></div>
@@ -49,6 +51,7 @@
           </div>
           <coinfenla-price coin="venice-token" currency="INR" api="https://sample.invalid"></coinfenla-price>
         </div>
+        <coinfenla-price coin="bitcoin" size="coin" currency="INR" api="https://sample.invalid"></coinfenla-price>
       </div>
       <div class="cfh-demo-site cfh-demo-dusk">
         <div class="cfh-demo-bar"><strong>Aurora</strong><span>Music from the north</span></div>
@@ -57,6 +60,7 @@
           <coinfenla-list top="3" api="https://sample.invalid"></coinfenla-list>
           <coinfenla-price coin="xrp" api="https://sample.invalid"></coinfenla-price>
         </div>
+        <coinfenla-movers api="https://sample.invalid"></coinfenla-movers>
       </div>
     </div>
   </section>
@@ -77,21 +81,23 @@
         <p><button id="cfh-demo-copy" type="button">Copy the code</button> <span id="cfh-demo-copied" role="status"></span></p>
       </div>
       <form id="cfh-demo-form" class="cfh-demo-form">
-        <label>Widget <select name="widget"><option value="price">Price card</option><option value="row">Price in a row</option><option value="ticker">Ticker</option><option value="list">List</option><option value="converter">Converter</option></select></label>
-        <label data-for="price row converter">Coin <input name="coin" value="bitcoin" autocomplete="off" spellcheck="false" aria-describedby="cfh-demo-coin-help"></label>
+        <label>Widget <select name="widget"><option value="price">Price card</option><option value="row">Price in a row</option><option value="coin">Price beside a coin in 3D</option><option value="chart">Chart</option><option value="ticker">Ticker</option><option value="list">List</option><option value="movers">Ups and downs</option><option value="converter">Converter</option></select></label>
+        <label data-for="price row coin chart converter">Coin <input name="coin" value="bitcoin" autocomplete="off" spellcheck="false" aria-describedby="cfh-demo-coin-help"></label>
         <label data-for="ticker list">Coins <select name="which"><option value="">The largest</option><option value="gainers">Today's gainers</option><option value="losers">Today's losers</option><option value="own">My own</option></select></label>
         <label data-for="ticker list" data-which="own">My coins <input name="coins" value="bitcoin, ethereum, xrp" autocomplete="off" spellcheck="false" aria-describedby="cfh-demo-coin-help"></label>
         <label data-for="ticker list" data-which="top">How many, 1 to 20 <input name="count" type="number" min="1" max="20" value="10" inputmode="numeric"></label>
-        <p id="cfh-demo-coin-help" class="cfh-demo-small" data-for="price row converter ticker list" data-which="own">A coin is the end of its page's address on <a href="https://www.coinfenla.com/">coinfenla.com</a>, such as bitcoin.</p>
+        <p id="cfh-demo-coin-help" class="cfh-demo-small" data-for="price row coin chart converter ticker list" data-which="own">A coin is the end of its page's address on <a href="https://www.coinfenla.com/">coinfenla.com</a>, such as bitcoin.</p>
+        <label data-for="chart">It opens <select name="mode"><option value="simple">as a line</option><option value="advanced">with candles</option></select></label>
+        <label data-for="chart">showing <select name="period"><option value="24h">24 hours</option><option value="7d">7 days</option><option value="1m">a month</option><option value="1y">a year</option><option value="all">all its days</option></select></label>
         <label>Currency <select name="currency"><option value="USD">US dollar</option><option value="auto">Each visitor's own</option><option value="EUR">Euro</option><option value="GBP">British pound</option><option value="JPY">Japanese yen</option><option value="CNY">Chinese yuan</option><option value="INR">Indian rupee</option><option value="AUD">Australian dollar</option><option value="CHF">Swiss franc</option></select></label>
-        <fieldset data-for="price row ticker list">
+        <fieldset data-for="price row coin chart ticker list">
           <legend>Shows</legend>
-          <label data-for="price row ticker list"><input type="checkbox" name="part" value="logo" checked> Logo</label>
-          <label data-for="price list"><input type="checkbox" name="part" value="symbol" checked> Short name</label>
-          <label data-for="price row ticker list"><input type="checkbox" name="part" value="cents" checked> Cents</label>
-          <label data-for="price row ticker list"><input type="checkbox" name="part" value="change" checked> 24h change</label>
+          <label data-for="price row chart ticker list"><input type="checkbox" name="part" value="logo" checked> Logo</label>
+          <label data-for="price coin chart list"><input type="checkbox" name="part" value="symbol" checked> Short name</label>
+          <label data-for="price row coin chart ticker list"><input type="checkbox" name="part" value="cents" checked> Cents</label>
+          <label data-for="price row coin ticker list"><input type="checkbox" name="part" value="change" checked> 24h change</label>
           <label data-for="list"><input type="checkbox" name="part" value="week" checked> 7-day line</label>
-          <label data-for="price list"><input type="checkbox" name="part" value="sentence" checked> The sentence</label>
+          <label data-for="price coin list"><input type="checkbox" name="part" value="sentence" checked> The sentence</label>
           <label data-for="price list"><input type="checkbox" name="part" value="line" checked> The line with stops</label>
         </fieldset>
         <label data-for="list">A tap <select name="tap"><option value="">opens the coin there</option><option value="link">goes to my own page</option><option value="none">does nothing</option></select></label>

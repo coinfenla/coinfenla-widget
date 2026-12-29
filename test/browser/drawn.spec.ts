@@ -261,6 +261,35 @@ test("the day's biggest rise stands and its biggest fall lies there, once it has
   await expect.poll(running).toBe(0);
 });
 
+test('a coin has depth: lying there it is higher than a flat picture of it, by its edge', async ({ page, browserName }) => {
+  // The tests' WebKit for Windows draws without depth; Safari, and WebKit on Linux and Macs, have it
+  test.skip(browserName === 'webkit' && process.platform === 'win32', 'no depth in this engine');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await site(page, `<div style="width: 600px"><coinfenla-movers api="${API}">Data by ${LINK}</coinfenla-movers></div>`, 'body { background: #fff }');
+  await ready(page);
+  const stage = page.locator('coinfenla-movers .cfh-fallen');
+  await stage.locator('.cfh-shadow').evaluate((node) => {
+    node.remove();
+  });
+  const size = await stage.locator('.cfh-disc').evaluate((node) => (node as HTMLElement).offsetHeight);
+  const picture = (await stage.screenshot()).toString('base64');
+  // How many lines of the picture have something of the coin
+  const lines = await page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${data}`;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [image.width, image.height];
+    const context = canvas.getContext('2d');
+    context?.drawImage(image, 0, 0);
+    const pixels = context?.getImageData(0, 0, image.width, image.height).data ?? [];
+    return Array.from({ length: image.height }, (_, y) => y).filter((y) => Array.from({ length: image.width }, (_, x) => pixels[(y * image.width + x) * 4 + 1] ?? 255).some((green) => green < 200)).length;
+  }, picture);
+  const flat = size * Math.cos((66 * Math.PI) / 180);
+  expect(lines).toBeGreaterThan(flat + 10);
+  expect(lines).toBeLessThan(flat + 24);
+});
+
 test('for visitors who ask for less motion the coins stand still, and still turn over', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await site(page, `<coinfenla-movers api="${API}">Data by ${LINK}</coinfenla-movers><coinfenla-price coin="bitcoin" size="coin" api="${API}"></coinfenla-price>`);

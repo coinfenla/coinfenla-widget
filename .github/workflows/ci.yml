@@ -39,7 +39,8 @@ jobs:
         run: npm run build
       - name: dist matches a fresh build
         run: |
-          if ! git diff --exit-code -- dist; then
+          if [ -n "$(git status --porcelain -- dist)" ]; then
+            git status --short -- dist
             echo "::error::dist/ differs from a fresh build: run npm run build and commit dist/."
             exit 1
           fi
@@ -49,13 +50,18 @@ jobs:
         run: npm run sri -- --check
 
   browser:
-    name: Browser tests (${{ matrix.browser }})
-    runs-on: ubuntu-24.04
+    name: Browser tests (${{ matrix.browser }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        browser: [chromium, firefox, webkit]
+        include:
+          - { browser: chromium, os: ubuntu-24.04 }
+          - { browser: firefox, os: ubuntu-24.04 }
+          - { browser: webkit, os: ubuntu-24.04 }
+          # Safari's engine as Macs and iPhones have it, with its own drawing of what has depth
+          - { browser: webkit, os: macos-15 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -74,6 +80,6 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.browser }}
+          name: playwright-report-${{ matrix.browser }}-${{ matrix.os }}
           path: playwright-report/
           retention-days: 14

@@ -2,6 +2,15 @@
 
 All notable changes to the widgets. Versions follow [semantic versioning](https://semver.org/); each release is a git tag (`v1.0.0`) and a [GitHub release](https://github.com/coinfenla/coinfenla-widget/releases). Security fixes are marked **Security**.
 
+## 2.1.0
+
+- **A chart:** `<coinfenla-chart coin="bitcoin">`. The last day, week, month or year, or all of a coin's days; as a line, or with candles, an average and a price scale (`mode="advanced"`). It says its period in a sentence, and each candle in words, for the pointer, a finger and the arrow keys. The candles are those of the coin's page on CoinFenla.
+- **Ups and downs:** `<coinfenla-movers>`. Of the 100 largest coins, the one that rose the most today stands, and the one that fell the most has fallen over: two coins in 3D with their own logos.
+- **A price beside its coin in 3D:** `size="coin"`. It turns over at a press, a key or a pull, with the day's change on its back.
+- The chart and the coins come in small files of their own, only where they are used, pinned by their hashes. Where such a file is refused the widget is a price card or a list.
+- The converter's currency picker has its own arrow: some browsers on Linux drew a light box round it on a dark page.
+- A list's 7-day lines stand under each other also where price and change are one under the other.
+
 ## 2.0.0 (2026-12-29)
 
 New widgets under the same names. Version 1 stays at its own address, unchanged; this one is `https://widgets.coinfenla.com/2.js`.

@@ -109,6 +109,9 @@ section {
 .cfh-demo-site p {
   margin: 0 0 16px;
 }
+.cfh-demo-two + * {
+  margin-top: 22px;
+}
 .cfh-demo-paper {
   border: 1px solid var(--cfh-demo-line);
   background: #fff;
