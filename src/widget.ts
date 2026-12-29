@@ -190,6 +190,11 @@ export abstract class Widget extends HTMLElement {
     return asked === 'AUTO' ? ownCurrency() : asked || 'USD';
   }
 
+  /** Where the prices come from. api="…" is for development and tests; a browser fetches from a web address only, whatever stands there. */
+  protected base(): string {
+    return encodeURI(this.getAttribute('api') ?? HOST);
+  }
+
   /** Whether hide="…" names the part. */
   protected hides(part: string): boolean {
     return words(this.getAttribute('hide')).includes(part);
@@ -308,8 +313,7 @@ export abstract class Widget extends HTMLElement {
   };
 
   #ask(currency: string): Ask {
-    // api="…" is for development and tests; a browser fetches from a web address only, whatever stands there.
-    return { base: encodeURI(this.getAttribute('api') ?? HOST), currency, ...this.asks() };
+    return { base: this.base(), currency, ...this.asks() };
   }
 
   /** What the prices depend on, as the attributes say now. */

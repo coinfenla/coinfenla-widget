@@ -6,6 +6,7 @@
  * even when the script loads twice; in a browser without what they need, the page keeps its plain link.
  */
 import { CoinfenlaConverter } from './converter';
+import { CoinfenlaChart, CoinfenlaMovers } from './late';
 import { CoinfenlaList } from './list';
 import { CoinfenlaPrice } from './price';
 import { CoinfenlaTicker } from './ticker';
@@ -17,6 +18,8 @@ if ('adoptedStyleSheets' in document && CSS.supports('color', 'color-mix(in srgb
     ['coinfenla-ticker', CoinfenlaTicker],
     ['coinfenla-list', CoinfenlaList],
     ['coinfenla-converter', CoinfenlaConverter],
+    ['coinfenla-chart', CoinfenlaChart],
+    ['coinfenla-movers', CoinfenlaMovers],
   ] as const) {
     if (!customElements.get(name)) customElements.define(name, element);
   }
