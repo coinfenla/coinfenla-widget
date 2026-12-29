@@ -21,7 +21,7 @@ npx playwright install chromium firefox webkit
 npm run test:browser
 ```
 
-CI runs all of it on every push and pull request.
+CI runs all of it on every push and pull request. Safari's engine on a Mac has a run of its own, started by hand before a release: Actions, "Safari on a Mac", on the release's branch.
 
 ## Where things are
 

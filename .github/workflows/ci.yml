@@ -50,18 +50,13 @@ jobs:
         run: npm run sri -- --check
 
   browser:
-    name: Browser tests (${{ matrix.browser }}, ${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: Browser tests (${{ matrix.browser }})
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { browser: chromium, os: ubuntu-24.04 }
-          - { browser: firefox, os: ubuntu-24.04 }
-          - { browser: webkit, os: ubuntu-24.04 }
-          # Safari's engine on a Mac, which has its own letters, keyboard and drawing of what has depth
-          - { browser: webkit, os: macos-15 }
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -76,17 +71,10 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser and axe tests
         run: npx playwright test --project=${{ matrix.browser }}
-      - name: Keep the coins in 3D as the Mac's screen shows them
-        if: ${{ !cancelled() && matrix.os == 'macos-15' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coins-on-a-mac
-          path: test-results/**/coins*.png
-          retention-days: 14
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report-${{ matrix.browser }}-${{ matrix.os }}
+          name: playwright-report-${{ matrix.browser }}
           path: playwright-report/
           retention-days: 14

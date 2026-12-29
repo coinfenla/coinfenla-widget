@@ -280,7 +280,10 @@ test("the page's own styles come after the script: not one frame shows the widge
   });
   await site(page, `<coinfenla-price coin="bitcoin" api="${API}">${LINK}</coinfenla-price>`, '', 'load', '<link rel="stylesheet" href="/late.css">');
   await ready(page);
-  const frames = await page.evaluate(() => (window as unknown as { cfhFrames: string[] }).cfhFrames);
+  const seen = (): Promise<string[]> => page.evaluate(() => (window as unknown as { cfhFrames: string[] }).cfhFrames);
+  // A slow machine has drawn a single picture by now.
+  await expect.poll(async () => (await seen()).length).toBeGreaterThan(3);
+  const frames = await seen();
   expect([...new Set(frames.slice(1))]).toEqual(['rgb(17, 17, 17) rgb(238, 238, 238)']);
   // And a sheet that a page adds when it is long there.
   await page.evaluate(() => {
@@ -608,6 +611,8 @@ test('the tape has no blank and one speed, however wide it is, and stops under t
           hidden: runs.slice(1).every((run) => run.getAttribute('aria-hidden') === 'true'),
         };
       });
+  // Each is filled with the first picture that has its prices: asked for until it is there.
+  for (const index of [0, 1]) await expect.poll(async () => (await measure(index)).track).toBeGreaterThan(0);
   const [wide, narrow] = [await measure(0), await measure(1)];
   for (const { view, track, hidden } of [wide, narrow]) {
     expect(track / 2).toBeGreaterThanOrEqual(view);
@@ -834,19 +839,22 @@ test('until the prices come each line has its bar where the words will stand, an
   await page.setViewportSize({ width: 1000, height: 2000 });
   await site(page, kinds.map(([html]) => `<p>${html} api="${API}/hang">${LINK}</${html.split(' ')[0]?.slice(1) ?? ''}></p>`).join(''));
   await expect(page.locator(`:is(${TAGS}) .cfh-card[data-state="loading"]`)).toHaveCount(kinds.length);
-  const found = await page.locator(`:is(${TAGS})`).evaluateAll(
-    (all, lines) =>
-      all.map((widget, i) => {
-        const card = widget.shadowRoot?.querySelector('.cfh-card');
-        const bars = [...(card?.querySelectorAll(lines[i] ?? '') ?? [])].filter((line) => {
-          const bar = getComputedStyle(line, '::before');
-          return Number.parseFloat(bar.width) >= 60 && Number.parseFloat(bar.height) >= 3 && bar.backgroundColor !== 'rgba(0, 0, 0, 0)' && (line as HTMLElement).innerText.trim() === '';
-        });
-        return [bars.length, widget.shadowRoot?.getAnimations().length];
-      }),
-    kinds.map(([, lines]) => lines),
-  );
-  expect(found).toEqual(kinds.map(([, , bars]) => [bars, 0]));
+  const look = (): Promise<{ bars: number; moving: number }[]> =>
+    page.locator(`:is(${TAGS})`).evaluateAll(
+      (all, lines) =>
+        all.map((widget, i) => {
+          const card = widget.shadowRoot?.querySelector('.cfh-card');
+          const bars = [...(card?.querySelectorAll(lines[i] ?? '') ?? [])].filter((line) => {
+            const bar = getComputedStyle(line, '::before');
+            return Number.parseFloat(bar.width) >= 60 && Number.parseFloat(bar.height) >= 3 && bar.backgroundColor !== 'rgba(0, 0, 0, 0)' && (line as HTMLElement).innerText.trim() === '';
+          });
+          return { bars: bars.length, moving: widget.shadowRoot?.getAnimations().length ?? -1 };
+        }),
+      kinds.map(([, lines]) => lines),
+    );
+  // The bars come with the next picture, which a slow machine takes its time for; then nothing moves.
+  await expect.poll(async () => (await look()).map(({ bars }) => bars)).toEqual(kinds.map(([, , bars]) => bars));
+  expect((await look()).map(({ moving }) => moving)).toEqual(kinds.map(() => 0));
 });
 
 test('fills its place in a block, a flex row or column, a grid and a table cell', async ({ page }) => {
