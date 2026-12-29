@@ -69,49 +69,31 @@ export function drawing(file: File): Promise<Draw> {
   return asked;
 }
 
-/** What a drawing gets of a widget. */
-export function hostOf(widget: Widget, inside: Omit<Host, 'kit' | 'style'>): Host {
-  return {
-    kit,
-    ...inside,
-    style(sheet) {
-      const root = widget.shadowRoot;
-      if (root && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
-    },
-  };
-}
-
-/** A widget that is drawn by a file of its own. */
-export abstract class Late extends Widget {
-  /** The files call it, through the class of an element they find defined. */
-  static hand(file: File, draw: Draw): void {
-    handed.set(file, draw);
-  }
-
+/** A widget's drawing, from a file of its own: it gets what the widget gets, from the first moment it stands on the screen. */
+export class Drawn {
+  readonly #widget: Widget;
   readonly #file: File;
+  readonly #host: Omit<Host, 'kit' | 'style'>;
   #drawing: Drawing | null = null;
-  #last: Coin[] | null = null;
+  #coins: Coin[] | null = null;
   #visible = false;
 
-  constructor(file: File, kind: string, one: boolean, least: number) {
-    super(kind, one, least);
+  constructor(widget: Widget, file: File, host: Omit<Host, 'kit' | 'style'>) {
+    this.#widget = widget;
     this.#file = file;
+    this.#host = host;
   }
 
-  protected override asks(): Pick<Ask, 'week' | 'detail'> {
-    return { week: false, detail: true };
-  }
-
-  protected override paint(coins: Coin[] | null, again: boolean): void {
-    this.#last = coins;
+  paint(coins: Coin[] | null, again: boolean): void {
+    this.#coins = coins;
     this.#drawing?.paint(coins, again);
   }
 
-  protected override fit(afresh = false): void {
+  fit(afresh: boolean): void {
     this.#drawing?.fit?.(afresh);
   }
 
-  protected override seen(visible: boolean): void {
+  seen(visible: boolean): void {
     this.#visible = visible;
     this.#drawing?.seen?.(visible);
     if (visible && !this.#drawing) void this.#draw();
@@ -126,22 +108,47 @@ export abstract class Late extends Widget {
       return;
     }
     if (this.#drawing) return;
-    const me = this.host();
-    this.#drawing = draw(me);
-    this.#drawing.paint(this.#last, false);
+    this.#drawing = draw({
+      kit,
+      ...this.#host,
+      style: (sheet) => {
+        const root = this.#widget.shadowRoot;
+        if (root && !root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, sheet];
+      },
+    });
+    this.#drawing.paint(this.#coins, false);
     this.#drawing.seen?.(this.#visible);
   }
+}
 
-  private host(): Host {
-    return hostOf(this, {
-      card: this.card,
-      main: this.main,
-      choice: (name, values) => this.choice(name, values),
-      hides: (part) => this.hides(part),
-      money: () => this.money(),
-      whole: () => this.whole(),
-      base: () => this.base(),
-    });
+/** A widget that is drawn by a file of its own, whole. */
+export abstract class Late extends Widget {
+  /** The files call it, through the class of an element they find defined. */
+  static hand(file: File, draw: Draw): void {
+    handed.set(file, draw);
+  }
+
+  readonly #drawn: Drawn;
+
+  constructor(file: File, kind: string, one: boolean, least: number) {
+    super(kind, one, least);
+    this.#drawn = new Drawn(this, file, this.inside());
+  }
+
+  protected override asks(): Pick<Ask, 'week' | 'detail'> {
+    return { week: false, detail: true };
+  }
+
+  protected override paint(coins: Coin[] | null, again: boolean): void {
+    this.#drawn.paint(coins, again);
+  }
+
+  protected override fit(afresh = false): void {
+    this.#drawn.fit(afresh);
+  }
+
+  protected override seen(visible: boolean): void {
+    this.#drawn.seen(visible);
   }
 }
 

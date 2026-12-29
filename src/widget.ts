@@ -9,6 +9,7 @@ import { ownCurrency } from './format';
 import { lookOf, onChange } from './look';
 import { add, write } from './parts';
 import { styleSheet } from './styles';
+import type { Host } from './late';
 import { emptyWords, failureWords } from './words';
 
 const MINUTE = 60_000;
@@ -156,6 +157,19 @@ export abstract class Widget extends HTMLElement {
    */
   protected fit(_afresh = false): void {
     // Nothing, for a widget whose styles do it all.
+  }
+
+  /** What a drawing from a file of its own may use of this widget (src/late.ts). */
+  protected inside(): Omit<Host, 'kit' | 'style'> {
+    return {
+      card: this.card,
+      main: this.main,
+      choice: (name, values) => this.choice(name, values),
+      hides: (part) => this.hides(part),
+      money: () => this.money(),
+      whole: () => this.whole(),
+      base: () => this.base(),
+    };
   }
 
   /** Has the browser call `fit` before it next draws. */

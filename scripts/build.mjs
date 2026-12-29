@@ -27,7 +27,7 @@ const shared = { bundle: true, format: 'iife', minify: true, target, charset: 'u
 
 // The files the first script asks for where they are needed, by name and hash (src/late.ts).
 const files = {};
-for (const part of ['chart']) {
+for (const part of ['chart', 'coin']) {
   const name = `${pkg.version}-${part}.js`;
   await build({ ...shared, entryPoints: [`src/${part}.ts`], outfile: `dist/${name}`, banner: banner(`${pkg.version} ${part}`) });
   files[part] = [name, `sha384-${createHash('sha384').update(await readFile(new URL(`../dist/${name}`, import.meta.url))).digest('base64')}`];
